@@ -388,6 +388,8 @@ tests or the documented Docker Compose acceptance run.
 - Default worker HTTP concurrency: 4; configurable from 1 through 32.
 - Execution/attempt/evaluation metadata retention: 30 days.
 - Redacted response artifact retention: 7 days.
+- Retention bounds: artifacts 1–30 days; execution metadata 30–365 days; cleanup
+  batches 1–1000 rows (default 100).
 - Tempo trace retention in the example deployment: 7 days.
 - Test definitions, change records, and baseline versions: retained until the
   containing project is explicitly deleted.
@@ -395,6 +397,14 @@ tests or the documented Docker Compose acceptance run.
 Retention values are configurable within documented bounds. Cleanup must not
 delete a response artifact referenced by an active baseline; baseline values are
 stored separately so ordinary artifact expiration remains safe.
+
+Execution metadata expires by terminal `finished_at`. Cleanup skips queued or
+running executions, executions with pending or leased jobs, and executions that
+still have a response artifact awaiting its own expiry. Baseline provenance
+identifiers and selected values are stored independently and remain after their
+source execution history expires. CORS accepts only exact HTTP(S) origins from
+`SENTINEL_CORS_ALLOWED_ORIGINS`, which defaults to an empty list; wildcard origins
+and credentialed CORS are unsupported.
 
 ## Assumptions and limitations
 

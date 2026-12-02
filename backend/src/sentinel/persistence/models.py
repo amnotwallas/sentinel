@@ -309,6 +309,12 @@ class ExecutionRow(Base):
         ),
         Index("ix_executions_project_created", "project_id", "created_at", "id"),
         Index("ix_executions_source", "source_type", "source_id", "created_at", "id"),
+        Index(
+            "ix_executions_retention",
+            "finished_at",
+            "id",
+            postgresql_where=text("status IN ('completed','failed')"),
+        ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
     project_id: Mapped[UUID | None] = mapped_column()
@@ -914,6 +920,7 @@ class ResponseArtifactRow(Base):
             "(body_kind IS NOT NULL AND body_content IS NOT NULL)",
             name="response_artifact_body_shape",
         ),
+        Index("ix_response_artifacts_expiry", "expires_at"),
         ForeignKeyConstraint(
             ["attempt_id"],
             ["test_attempts.id"],

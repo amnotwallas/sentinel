@@ -8,7 +8,15 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/health': process.env.SENTINEL_API_PROXY ?? 'http://127.0.0.1:8000',
-      '/api': process.env.SENTINEL_API_PROXY ?? 'http://127.0.0.1:8000',
+      '/api': {
+        target: process.env.SENTINEL_API_PROXY ?? 'http://127.0.0.1:8000',
+        configure(proxy) {
+          proxy.on('proxyReq', (request) => {
+            const token = process.env.SENTINEL_API_TOKEN;
+            if (token) request.setHeader('Authorization', `Bearer ${token}`);
+          });
+        },
+      },
     },
   },
   test: {

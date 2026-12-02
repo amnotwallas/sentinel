@@ -86,6 +86,53 @@ async def test_remote_bind_protects_api_docs_but_allows_liveness() -> None:
         assert "canary-token" not in response.text
 
 
+async def test_cors_is_exact_and_openapi_requires_bearer_when_configured() -> None:
+    app = create_app(
+        Settings(
+            api_host="0.0.0.0",
+            api_token=SecretStr("canary-token"),
+            cors_allowed_origins=["HTTPS://SENTINEL.EXAMPLE.TEST:443"],
+        )
+    )
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app), base_url="http://testserver"
+        ) as client,
+    ):
+        allowed = await client.options(
+            "/api/v1/projects",
+            headers={
+                "Origin": "https://sentinel.example.test",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        denied = await client.options(
+            "/api/v1/projects",
+            headers={
+                "Origin": "https://attacker.example.test",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        schema = (
+            await client.get("/openapi.json", headers={"Authorization": "Bearer canary-token"})
+        ).json()
+
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == "https://sentinel.example.test"
+    assert "access-control-allow-credentials" not in allowed.headers
+    assert denied.status_code == 400
+    assert "access-control-allow-origin" not in denied.headers
+    assert schema["components"]["securitySchemes"]["BearerAuth"] == {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Required when configured or when the API binds beyond loopback.",
+    }
+    assert schema["paths"]["/api/v1/projects"]["get"]["security"] == [{"BearerAuth": []}]
+    assert schema["paths"]["/health/live"]["get"]["security"] == []
+
+
 def test_validation_problem_does_not_echo_input() -> None:
     # All exposed M1 routes have no user inputs; characterization of shared error renderer.
     error = RequestValidationError([{"type": "bad", "loc": ["body"], "input": "canary-secret"}])

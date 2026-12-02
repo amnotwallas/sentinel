@@ -381,6 +381,12 @@ authorize implementation.
 
 ## Milestone 7: Retention, hardening, and release candidate
 
+Progress note (2026-12-01): the retention, remote-bind authentication, CORS, and
+operations foundation has local implementation and verification evidence in the
+[R6 completion record](design/r6-contract-freeze-plan.md). This closes only that
+backend tranche. M7 remains open for integrated release acceptance, the complete
+failure and upgrade matrix, final privacy scan, and release documentation.
+
 ### Goal
 
 Prove the entire documented contract under failure and package a supportable

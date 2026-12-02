@@ -627,11 +627,20 @@ See ADRs 0007 and 0008.
 
 ### 12.4 Retention
 
-A daily maintenance job deletes expired response artifacts first, then old
-evaluation/attempt/execution metadata when no retained baseline or activation
-references it. Baseline selected values are stored independently of artifacts.
-Tempo retention is configured independently. Cleanup is idempotent, chunked, and
-bounded so it does not monopolize queue/database capacity.
+A daily worker maintenance pass deletes expired response artifacts first, then
+terminal execution history past the metadata cutoff. It skips queued/running
+executions, executions with pending or leased jobs, and executions that still
+have a response artifact awaiting its own expiry. A locked execution is skipped
+with `SKIP LOCKED`; each pass removes at most the configured batch and resumes
+after restart. Attempt-owned evaluations, comparisons, trace references and
+terminal jobs are removed in FK order in the same transaction.
+
+Baseline selected values, activation history, definitions, and change events are
+independent of expiring attempts. A baseline's source attempt/execution IDs and
+minimal provenance are scalar values, not foreign keys, so that provenance does
+not pin 30-day execution history. Tempo retention remains independent. Public
+project deletion remains a separate workflow and is not part of first-release
+retention cleanup.
 
 Default periods are defined in `docs/MVP.md`. Project deletion is explicit and
 must surface its cascade before confirmation; implementation of project deletion

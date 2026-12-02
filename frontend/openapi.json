@@ -4832,6 +4832,13 @@
         "minimum": 1,
         "type": "integer"
       }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "description": "Required when configured or when the API binds beyond loopback.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -4947,6 +4954,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Attempt",
         "tags": ["attempts"]
       }
@@ -5036,6 +5049,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Environment",
         "tags": ["catalog"]
       },
@@ -5199,6 +5218,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Update Environment",
         "tags": ["catalog"]
       }
@@ -5380,6 +5405,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Executions",
         "tags": ["executions"]
       },
@@ -5513,6 +5544,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Create Execution",
         "tags": ["executions"]
       }
@@ -5624,6 +5661,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Execution",
         "tags": ["executions"]
       }
@@ -5725,6 +5768,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Projects",
         "tags": ["catalog"]
       },
@@ -5846,6 +5895,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Create Project",
         "tags": ["catalog"]
       }
@@ -5935,6 +5990,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Project",
         "tags": ["catalog"]
       }
@@ -6046,6 +6107,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Environments",
         "tags": ["catalog"]
       },
@@ -6199,6 +6266,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Create Environment",
         "tags": ["catalog"]
       }
@@ -6310,6 +6383,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Suites",
         "tags": ["catalog"]
       },
@@ -6463,6 +6542,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Create Suite",
         "tags": ["catalog"]
       }
@@ -6574,6 +6659,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Test Cases",
         "tags": ["catalog"]
       },
@@ -6727,6 +6818,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Create Test Case",
         "tags": ["catalog"]
       }
@@ -6866,6 +6963,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Suite",
         "tags": ["catalog"]
       },
@@ -7029,6 +7132,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Revise Suite",
         "tags": ["catalog"]
       }
@@ -7168,6 +7277,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Get Test Case",
         "tags": ["catalog"]
       },
@@ -7331,6 +7446,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Revise Test Case",
         "tags": ["catalog"]
       }
@@ -7494,6 +7615,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Activate Baseline",
         "tags": ["baselines"]
       }
@@ -7662,6 +7789,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Baselines",
         "tags": ["baselines"]
       },
@@ -7823,6 +7956,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "Promote Baseline",
         "tags": ["baselines"]
       }
@@ -7934,6 +8073,12 @@
             "description": "RFC 9457 problem response"
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
         "summary": "List Test Case Revisions",
         "tags": ["catalog"]
       }
@@ -7953,6 +8098,7 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Live"
       }
     },
@@ -7981,6 +8127,7 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [],
         "summary": "Ready"
       }
     }

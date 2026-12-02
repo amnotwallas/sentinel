@@ -27,12 +27,16 @@ services:
       SENTINEL_API_HOST: "0.0.0.0"
       # Container listener is non-loopback, so the approved token guard applies.
       SENTINEL_API_TOKEN: ${SENTINEL_API_TOKEN:?Generate a bearer token in .env}
+      SENTINEL_CORS_ALLOWED_ORIGINS: '${SENTINEL_CORS_ALLOWED_ORIGINS:-[]}'
       SENTINEL_TEMPO_URL: http://tempo:3200
       SENTINEL_OTLP_ENDPOINT: http://tempo:4318/v1/traces
       SENTINEL_LEASE_SECONDS: ${SENTINEL_LEASE_SECONDS:-60}
       SENTINEL_HEARTBEAT_SECONDS: ${SENTINEL_HEARTBEAT_SECONDS:-15}
       SENTINEL_MAX_DELIVERIES: ${SENTINEL_MAX_DELIVERIES:-3}
       SENTINEL_POLL_SECONDS: ${SENTINEL_POLL_SECONDS:-1}
+      SENTINEL_ARTIFACT_RETENTION_DAYS: ${SENTINEL_ARTIFACT_RETENTION_DAYS:-7}
+      SENTINEL_EXECUTION_RETENTION_DAYS: ${SENTINEL_EXECUTION_RETENTION_DAYS:-30}
+      SENTINEL_RETENTION_BATCH_SIZE: ${SENTINEL_RETENTION_BATCH_SIZE:-100}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -68,6 +72,8 @@ services:
       dockerfile: frontend/Dockerfile
     environment:
       SENTINEL_API_PROXY: http://api:8000
+      # Vite's server-side API proxy injects this; Vite does not expose it to browser code.
+      SENTINEL_API_TOKEN: ${SENTINEL_API_TOKEN:?Generate a bearer token in .env}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

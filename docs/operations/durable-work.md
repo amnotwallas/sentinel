@@ -9,8 +9,8 @@ then prepares and dispatches bounded HTTP requests, records fenced attempts and
 redacted observations, and resumes from durable checkpoints after interruption.
 
 The internal probe remains a deployment smoke tool and sends no target request.
-Assertion/baseline evaluation and Tempo reconciliation are not implemented yet;
-successful M3 observations therefore remain `not_evaluated` until Milestone 4.
+Execution assertions and immutable baseline comparison are evaluated by the
+worker; Tempo correlation is asynchronous and never changes a functional verdict.
 
 ## Transaction and dependency boundaries
 
@@ -126,7 +126,51 @@ sends to Tempo; native runs without `SENTINEL_OTLP_ENDPOINT` create SDK spans wi
 no exporter. Each dispatched attempt creates a W3C client context and injects
 Sentinel correlation baggage. Export failure does not determine job results.
 Tempo lookup, delayed-ingestion handling, linked-trace discovery, and correlation
-status remain in Milestone 5.
+status are bounded and independently recoverable. Tempo unavailability does not
+fail readiness or functional execution.
+
+## Retention maintenance
+
+The worker runs one bounded retention transaction at startup, then daily after it
+catches up. If a batch is full, it performs another batch after the next worker
+pass. A restarted worker repeats the expiry queries, so no persisted scheduler
+checkpoint is needed. Multiple workers use `SKIP LOCKED` for disjoint rows.
+
+- Artifacts expire when `expires_at <= now` (7 days by default).
+- Terminal executions expire when `finished_at <= now - 30 days` by default.
+- Pending/leased jobs and executions with unexpired artifacts block execution
+  cleanup. Queued/running executions are never candidates.
+- One transaction removes an execution's terminal jobs, replay links, attempts,
+  items and execution row. Evaluation/comparison/trace rows follow their accepted
+  attempt cascades. Baselines, activation history, definitions, change events,
+  and scalar baseline provenance stay in PostgreSQL.
+- Maintenance logs contain only aggregate row counts and the fixed error code
+  `retention_database_operation_failed`; deleted content and raw driver errors
+  are excluded.
+
+`SENTINEL_ARTIFACT_RETENTION_DAYS` accepts 1–30;
+`SENTINEL_EXECUTION_RETENTION_DAYS` accepts 30–365;
+`SENTINEL_RETENTION_BATCH_SIZE` accepts 1–1000 and defaults to 100. The worker
+retries database maintenance failures after 60 seconds. Tempo retention is
+independent and defaults to 7 days in the example configuration.
+
+## Operator responsibilities
+
+- Keep `.env` and mounted secrets private. Compose gives the API token to the
+  server-side Vite proxy; do not expose it through a `VITE_` variable or a client
+  bundle.
+- Allow private outbound targets only through an explicit target hostname or
+  CIDR allowlist. DNS resolution and each redirect hop still pass target policy.
+- Back up PostgreSQL and test restore before an upgrade. Sentinel does not
+  encrypt or back up the database. The API and worker do not run migrations;
+  apply them explicitly after reviewing release notes:
+
+  ```sh
+  docker compose --env-file .env -f infra/compose.yaml run --rm api alembic upgrade head
+  ```
+- Tempo has an independent volume and retention setting. Restoring PostgreSQL
+  does not restore Tempo traces; missing trace evidence does not change a
+  functional verdict.
 
 ## Recovery and inspection
 
@@ -151,11 +195,10 @@ Fencing tokens are internal ownership evidence and should not be shared.
 - Polling, row churn, and vacuum/index maintenance share PostgreSQL capacity with
   product queries.
 - Database downtime pauses new work and invalidates unconfirmed active ownership.
-- Queue and execution history are not cleaned up yet; retention is Milestone 7.
+- Expired execution history is removed by bounded worker maintenance; baseline
+  provenance remains as scalar metadata after its source execution expires.
 - `jobs.subject_id` references executions. New job subject types need an explicit
   migration when introduced.
-- Functional assertion/baseline verdicts and trace correlation are not available
-  until Milestones 4 and 5.
 - A full Compose run requires Docker. Native PostgreSQL tests do not prove image
   builds or container health checks; CI covers that independent acceptance path.
 

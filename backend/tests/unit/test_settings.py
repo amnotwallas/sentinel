@@ -11,6 +11,58 @@ def test_remote_bind_requires_token() -> None:
         Settings(api_host="0.0.0.0", api_token=None)
 
 
+def test_retention_defaults_and_bounds() -> None:
+    settings = Settings()
+    assert settings.artifact_retention_days == 7
+    assert settings.execution_retention_days == 30
+    assert settings.retention_batch_size == 100
+
+    with pytest.raises(ValidationError):
+        Settings(artifact_retention_days=31)
+    with pytest.raises(ValidationError):
+        Settings(execution_retention_days=29)
+    with pytest.raises(ValidationError):
+        Settings(retention_batch_size=1001)
+    assert Settings(artifact_retention_days=30, execution_retention_days=30)
+
+
+@pytest.mark.parametrize("token", ["", "   ", "bad token", "canary\r\nvalue"])
+def test_configured_token_must_be_a_safe_bearer_value(token: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(api_token=SecretStr(token))
+
+
+def test_cors_origins_are_exact_http_origins() -> None:
+    origins = Settings(cors_allowed_origins=["https://sentinel.example.test"]).cors_allowed_origins
+    assert origins == ["https://sentinel.example.test"]
+    for origin in ("*", "https://sentinel.example.test/", "https://example.test/path"):
+        with pytest.raises(ValidationError):
+            Settings(cors_allowed_origins=[origin])
+
+
+def test_cors_origins_are_normalized_to_browser_serialization() -> None:
+    settings = Settings(
+        cors_allowed_origins=[
+            "HTTPS://SENTINEL.EXAMPLE.TEST:443",
+            "http://[2001:0db8:0:0::1]:80",
+            "http://0x7f.1",
+        ]
+    )
+    assert settings.cors_allowed_origins == [
+        "https://sentinel.example.test",
+        "http://[2001:db8::1]",
+        "http://127.0.0.1",
+    ]
+
+    with pytest.raises(ValidationError, match="unique"):
+        Settings(
+            cors_allowed_origins=[
+                "https://sentinel.example.test",
+                "HTTPS://SENTINEL.EXAMPLE.TEST:443",
+            ]
+        )
+
+
 def test_heartbeat_cannot_outlive_lease() -> None:
     with pytest.raises(ValidationError):
         Settings(lease_seconds=30, heartbeat_seconds=30)

@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
+from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
 from sentinel.api.baselines import baseline_router
@@ -52,6 +53,21 @@ class SentinelAPI(FastAPI):
         schema["components"]["schemas"].update(suite_schemas())
         _normalize_execution_openapi(schema)
         _normalize_regression_openapi(schema)
+        schema.setdefault("components", {}).setdefault("securitySchemes", {})["BearerAuth"] = {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "Required when configured or when the API binds beyond loopback.",
+        }
+        for path, operations in schema.get("paths", {}).items():
+            for method, operation in operations.items():
+                if method.lower() not in {"get", "post", "put", "patch", "delete", "options"}:
+                    continue
+                if path in {"/health/live", "/health/ready"}:
+                    operation["security"] = []
+                elif self.state.auth_required:
+                    operation["security"] = [{"BearerAuth": []}]
+                else:
+                    operation["security"] = [{"BearerAuth": []}, {}]
         # FastAPI always adds its default JSON media type for a documented model.
         # Sentinel problem responses use RFC 9457's dedicated media type instead.
         for path in schema.get("paths", {}).values():
@@ -284,6 +300,7 @@ def create_app(
         await asyncio.to_thread(tracing.shutdown)
 
     app = SentinelAPI(title="Sentinel", version="0.1.0", lifespan=lifespan)
+    app.state.auth_required = settings.api_token is not None
     catalog = project_service or ProjectService(
         lambda: PostgresCatalogUnitOfWork(sessions),
         ids=uuid4,
@@ -364,6 +381,16 @@ def create_app(
             if isinstance(route_path, str):
                 span.set_attribute("http.route", route_path)
             return response
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "If-Match", "Idempotency-Key"],
+        expose_headers=["ETag", "Location"],
+        max_age=600,
+    )
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, error: HTTPException) -> Response:

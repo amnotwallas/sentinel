@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import UTC, datetime
 from threading import Event as ThreadEvent
 from typing import cast
@@ -14,6 +15,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from sentinel.execution.domain import InfrastructureFailure, Lease
 from sentinel.execution.ports import DispatchCancelled
 from sentinel.execution.service import WorkService
+from sentinel.telemetry.runtime import retention_event
 from sentinel.worker.runtime import HandlerCompletion, Worker, WorkerCancellation
 
 LEASE = Lease(
@@ -25,6 +27,28 @@ LEASE = Lease(
     datetime(2030, 1, 1, tzinfo=UTC),
     1,
 )
+
+
+def test_retention_logs_only_counts_and_a_fixed_error_code(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="sentinel")
+    retention_event(artifacts_deleted=2, executions_deleted=1, has_more=True)
+    assert json.loads(caplog.records[-1].message) == {
+        "event": "retention_batch",
+        "artifacts_deleted": 2,
+        "executions_deleted": 1,
+        "has_more": True,
+    }
+
+    retention_event(error_code="retention_database_operation_failed")
+    assert json.loads(caplog.records[-1].message) == {
+        "event": "retention_failed",
+        "artifacts_deleted": 0,
+        "executions_deleted": 0,
+        "has_more": False,
+        "error_code": "retention_database_operation_failed",
+    }
 
 
 class RecordingService:

@@ -196,6 +196,21 @@ Health endpoints are public and expose no secret configuration. Business routes,
 `/docs`, and `/openapi.json` require the configured bearer token because the
 container API listens on a non-loopback interface internally.
 
+The frontend's same-origin Vite proxy adds `SENTINEL_API_TOKEN` to `/api`
+requests on the server side; browser code never reads or stores it. Do not rename
+it to a `VITE_` variable. Direct cross-origin API calls are denied unless
+`SENTINEL_CORS_ALLOWED_ORIGINS` is set to a JSON list of exact HTTP(S) origins;
+wildcards and credentials are disabled.
+
+The worker deletes response artifacts after 7 days and terminal execution,
+attempt, and evaluation history after 30 days, in batches of 100. Configure
+`SENTINEL_ARTIFACT_RETENTION_DAYS` from 1–30,
+`SENTINEL_EXECUTION_RETENTION_DAYS` from 30–365, and
+`SENTINEL_RETENTION_BATCH_SIZE` from 1–1000. Baselines, their selected values,
+definitions, and change events remain until explicit project deletion. Tempo's
+example retention is independently set to 7 days. Sentinel does not back up
+PostgreSQL; operators own backup and restore procedures.
+
 Stop the stack without deleting its named volumes:
 
 ```sh
@@ -229,7 +244,7 @@ npm --prefix frontend run dev
 
 The API and worker never run migrations automatically. Native API binding
 defaults to `127.0.0.1`; binding to a non-loopback address requires a bearer
-token.
+token. The same-origin frontend proxy keeps that token on the server process.
 
 ## Verification
 

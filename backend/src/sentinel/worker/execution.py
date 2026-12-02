@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from opentelemetry.trace import Tracer
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -25,10 +27,13 @@ def build_execution_orchestrator(
 ) -> ExecutionOrchestrator:
     """Compose approved adapters without placing HTTP policy in the worker loop."""
     return ExecutionOrchestrator(
-        PostgresOrchestrationStore(sessions),
+        PostgresOrchestrationStore(
+            sessions, artifact_retention=timedelta(days=settings.artifact_retention_days)
+        ),
         HTTPTransportAdapter(ca_bundle=settings.target_ca_bundle),
         EnvironmentSecretResolver(),
         OpenTelemetryTraceLifecycle(tracer),
+        artifact_retention=timedelta(days=settings.artifact_retention_days),
     )
 
 
