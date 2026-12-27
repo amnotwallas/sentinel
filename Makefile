@@ -1,7 +1,10 @@
-.PHONY: setup export-contract check-fast check-backend check-contract check-tooling check-compose-config
+.PHONY: setup demo export-contract check-fast check-backend check-contract check-tooling check-compose-config
 
 setup:
 	uv sync --project backend --frozen
+
+demo:
+	./infra/demo.sh
 
 export-contract:
 	env -u SENTINEL_API_TOKEN -u SENTINEL_API_HOST uv run --frozen --project backend python -m sentinel.api.export docs/contracts/openapi.json

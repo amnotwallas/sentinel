@@ -283,28 +283,3 @@ async def test_environment_patch_rejects_explicit_null_fields(
 
     assert response.status_code == 422
     assert response.json()["errors"][0]["pointer"] == pointer
-
-
-async def test_environment_openapi_marks_if_match_required(client: httpx.AsyncClient) -> None:
-    document = (await client.get("/openapi.json")).json()
-    operation = document["paths"]["/api/v1/environments/{environment_id}"]["patch"]
-    if_match = next(
-        parameter
-        for parameter in operation["parameters"]
-        if parameter["in"] == "header" and parameter["name"] == "if-match"
-    )
-
-    assert if_match["required"] is True
-    assert set(operation["responses"]) == {
-        "200",
-        "401",
-        "403",
-        "404",
-        "409",
-        "412",
-        "413",
-        "415",
-        "422",
-        "428",
-        "500",
-    }

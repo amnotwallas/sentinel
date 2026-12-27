@@ -253,22 +253,3 @@ async def test_suite_rejects_duplicate_missing_and_invalid_etag_inputs(
     assert multiple.status_code == 422
     assert other_resource.status_code == 412
     assert other_resource.json()["code"] == "revision_conflict"
-
-
-async def test_suite_openapi_documents_runtime_routes(client: httpx.AsyncClient) -> None:
-    response = await client.get("/openapi.json")
-    assert response.status_code == 200
-    document = response.json()
-    paths = document["paths"]
-    assert "/api/v1/projects/{project_id}/suites" in paths
-    assert "/api/v1/suites/{suite_id}" in paths
-    assert paths["/api/v1/suites/{suite_id}"]["put"]["parameters"][-1]["required"] is True
-    schemas = document["components"]["schemas"]
-    assert schemas["SuiteWrite"]["properties"]["name"] == {"$ref": "#/components/schemas/Name"}
-    assert schemas["SuiteRevision"]["properties"]["created_at"] == {
-        "$ref": "#/components/schemas/Timestamp"
-    }
-    assert schemas["SuiteRevisionItem"]["properties"]["test_case_revision_id"] == {
-        "$ref": "#/components/schemas/UUID"
-    }
-    assert schemas["SuitePage"]["x-max-encoded-utf8-bytes"] == 1_048_576

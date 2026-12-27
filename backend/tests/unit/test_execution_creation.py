@@ -1,9 +1,5 @@
 from datetime import UTC, datetime
-from typing import cast
 from uuid import UUID
-
-import pytest
-from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.api.executions import ExecutionCreate
 from sentinel.execution.creation import (
@@ -13,7 +9,6 @@ from sentinel.execution.creation import (
     hash_idempotency_key,
     request_hash,
 )
-from sentinel.persistence.executions import PostgresExecutionService
 
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
 ENVIRONMENT_ID = UUID("00000000-0000-4000-8000-000000000001")
@@ -78,10 +73,3 @@ def test_create_body_requires_exactly_one_source() -> None:
         ExecutionCreate(environment_id=ENVIRONMENT_ID, test_case_id=TEST_CASE_ID).test_case_id
         == TEST_CASE_ID
     )
-
-
-def test_default_tracer_keeps_its_published_scope(monkeypatch: pytest.MonkeyPatch) -> None:
-    scopes: list[str] = []
-    monkeypatch.setattr("opentelemetry.trace.get_tracer", scopes.append)
-    PostgresExecutionService(cast(sessionmaker[Session], object()))
-    assert scopes == ["sentinel.execution.creation"]

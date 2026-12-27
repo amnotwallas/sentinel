@@ -1,9 +1,12 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from pydantic import SecretStr, ValidationError
 
+from sentinel.api import main as api_main
 from sentinel.config import Settings
+from sentinel.worker import main as worker_main
 
 
 def test_remote_bind_requires_token() -> None:
@@ -134,3 +137,13 @@ def test_invalid_target_ports_stop_startup(monkeypatch: pytest.MonkeyPatch, valu
     monkeypatch.setenv("SENTINEL_TARGET_ALLOWED_PORTS", value)
     with pytest.raises(ValidationError):
         Settings()
+
+
+@pytest.mark.parametrize("value", ["3000,8080", "", "[0]"])
+@pytest.mark.parametrize("entry_point", [api_main.main, worker_main.main], ids=["api", "worker"])
+def test_startup_reports_unreadable_settings_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, entry_point: Callable[[], None], value: str
+) -> None:
+    monkeypatch.setenv("SENTINEL_TARGET_ALLOWED_PORTS", value)
+    with pytest.raises(SystemExit, match="^invalid_configuration$"):
+        entry_point()

@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from sentinel.config import Settings
 from sentinel.execution.domain import InfrastructureFailure
@@ -126,7 +127,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         settings = Settings()
-    except ValidationError:
+    except (SettingsError, ValidationError):
         raise SystemExit("invalid_configuration") from None
     asyncio.run(run(settings))
 

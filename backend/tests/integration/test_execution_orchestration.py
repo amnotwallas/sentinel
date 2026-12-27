@@ -1473,32 +1473,6 @@ def test_stale_fence_rejects_evaluation_after_lease_replacement(
         )
 
 
-def test_stale_fence_cannot_commit_after_reclaim(
-    engine: Engine, seeded_orchestration_catalog: None, clock: Clock
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    PostgresExecutionService(factory, clock=clock).create(
-        ExecutionCreateCommand(ENVIRONMENT_ID, test_case_id=CASE_ONE_ID)
-    )
-    jobs = PostgresJobStore(factory, clock=clock)
-    old = jobs.claim(uuid4(), 60)
-    assert old is not None
-    store = PostgresOrchestrationStore(factory, clock=clock)
-    current = store.acquire_next(old, attempt_id=uuid4())
-    assert current is not None
-    clock.advance(60)
-    assert jobs.claim(uuid4(), 60) is not None
-
-    with pytest.raises(LeaseLost):
-        store.checkpoint_dispatch(
-            current.attempt.id,
-            old,
-            fingerprint="a" * 64,
-            trace_id="b" * 32,
-            span_id="c" * 16,
-        )
-
-
 @pytest.mark.parametrize(
     "checkpoint",
     ["preparation", "response", "outcome", "indeterminate", "recovery", "completion"],

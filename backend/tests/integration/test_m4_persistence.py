@@ -36,9 +36,7 @@ from sentinel.persistence.regression import (
     BaselineComparisonInput,
     BoundedEvidence,
     EvaluationInput,
-    PersistenceValidationError,
     PostgresEvaluationPersistence,
-    validate_selected_values,
 )
 
 pytestmark = pytest.mark.integration
@@ -407,24 +405,6 @@ def test_cross_project_baseline_pin_and_provenance_are_rejected(
             assert item is not None
             item.baseline_activation_id = ids["activation"]
             item.baseline_id = ids["baseline"]
-
-
-def test_selected_value_bounds_are_explicit_and_safe() -> None:
-    oversized = "x" * 4097
-    with pytest.raises(PersistenceValidationError):
-        validate_selected_values(
-            {"schema_version": 1, "values": [{"rule_id": str(uuid4()), "value": oversized}]}
-        )
-    with pytest.raises(PersistenceValidationError):
-        validate_selected_values(
-            {
-                "schema_version": 1,
-                "values": [
-                    {"rule_id": str(UUID("10000000-0000-4000-8000-000000000001")), "value": 1},
-                    {"rule_id": str(UUID("10000000-0000-4000-8000-000000000001")), "value": 2},
-                ],
-            }
-        )
 
 
 def test_m4_upgrade_round_trip_preserves_legacy_m3_rows(

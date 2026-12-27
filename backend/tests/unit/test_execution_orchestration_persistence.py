@@ -12,12 +12,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.execution.attempts import ResponseArtifact
 from sentinel.execution.domain import (
+    AttemptState,
     DispatchCertainty,
     InfrastructureFailure,
+    InvalidTransition,
     Lease,
     TransportOutcome,
 )
-from sentinel.persistence.attempts import AttemptConflict
+from sentinel.persistence.attempts import AttemptConflict, set_dispatch
+from sentinel.persistence.models import TestAttemptRow as AttemptRow
 from sentinel.persistence.orchestration import PostgresOrchestrationStore
 
 LEASE = Lease(
@@ -87,3 +90,35 @@ def test_transport_failure_requires_valid_evidence(
     store = PostgresOrchestrationStore(cast(sessionmaker[Session], BrokenSessions()))
     with pytest.raises(AttemptConflict):
         store.record_transport_failure(ATTEMPT_ID, LEASE, outcome=outcome, certainty=certainty)
+
+
+IDENTITY = {"fingerprint": "a" * 64, "trace_id": "b" * 32, "span_id": "c" * 16}
+
+
+def test_a_dispatched_attempt_cannot_be_dispatched_again() -> None:
+    row = AttemptRow(state=AttemptState.PREPARED)
+    set_dispatch(row, now=NOW, **IDENTITY)
+
+    with pytest.raises(InvalidTransition):
+        set_dispatch(row, now=NOW + timedelta(seconds=1), **{**IDENTITY, "trace_id": "d" * 32})
+
+    assert (row.primary_trace_id, row.dispatch_recorded_at) == ("b" * 32, NOW)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("fingerprint", "a" * 63),
+        ("trace_id", "B" * 32),
+        ("trace_id", "0" * 32),
+        ("span_id", "c" * 17),
+        ("span_id", "0" * 16),
+    ],
+)
+def test_invalid_dispatch_identity_leaves_the_attempt_prepared(field: str, value: str) -> None:
+    row = AttemptRow(state=AttemptState.PREPARED)
+
+    with pytest.raises(AttemptConflict):
+        set_dispatch(row, now=NOW, **{**IDENTITY, field: value})
+
+    assert (row.state, row.primary_trace_id) == (AttemptState.PREPARED, None)

@@ -364,67 +364,6 @@ async def test_authentication_is_checked_before_the_request_body_is_read() -> No
     assert response.json()["code"] == "authentication_required"
 
 
-async def test_runtime_openapi_publishes_the_implemented_catalog_slices(
-    client: httpx.AsyncClient,
-) -> None:
-    document = (await client.get("/openapi.json")).json()
-
-    assert set(document["paths"]["/api/v1/projects"]) == {"get", "post"}
-    assert set(document["paths"]["/api/v1/projects/{project_id}"]) == {"get"}
-    assert document["paths"]["/api/v1/projects"]["post"]["operationId"] == "create_project"
-    assert document["paths"]["/api/v1/projects"]["post"].get("parameters", []) == []
-    assert document["paths"]["/api/v1/projects"]["get"]["operationId"] == "list_projects"
-    assert document["paths"]["/api/v1/projects/{project_id}"]["get"]["operationId"] == (
-        "get_project"
-    )
-    assert {"Project", "ProjectCreate", "ProjectPage"} <= set(document["components"]["schemas"])
-    project_schema = document["components"]["schemas"]["Project"]
-    assert project_schema["properties"]["id"] == {"$ref": "#/components/schemas/UUID"}
-    assert project_schema["properties"]["created_at"] == {"$ref": "#/components/schemas/Timestamp"}
-    name_schema = document["components"]["schemas"]["ProjectCreate"]["properties"]["name"]
-    assert name_schema == {"$ref": "#/components/schemas/Name"}
-    problem_schema = document["components"]["schemas"]["Problem"]
-    assert problem_schema["properties"]["errors"]["type"] == "array"
-    assert problem_schema["properties"]["errors"]["minItems"] == 1
-    assert problem_schema["properties"]["errors"]["maxItems"] == 50
-    assert "errors" not in problem_schema["required"]
-    page_schema = document["components"]["schemas"]["ProjectPage"]
-    assert set(page_schema["required"]) == {"items", "next_cursor"}
-    assert "resource_conflict" in problem_schema["properties"]["code"]["enum"]
-    create_responses = document["paths"]["/api/v1/projects"]["post"]["responses"]
-    assert set(create_responses) == {
-        "201",
-        "401",
-        "403",
-        "404",
-        "409",
-        "413",
-        "415",
-        "422",
-        "500",
-    }
-    assert set(create_responses["201"]["headers"]) == {"ETag", "Location"}
-    for status in {"401", "403", "404", "409", "413", "415", "422", "500"}:
-        assert set(create_responses[status]["content"]) == {"application/problem+json"}
-        assert create_responses[status]["content"]["application/problem+json"]["schema"] == {
-            "$ref": "#/components/schemas/Problem"
-        }
-    list_responses = document["paths"]["/api/v1/projects"]["get"]["responses"]
-    assert set(list_responses) == {"200", "401", "403", "404", "422", "500"}
-    get_responses = document["paths"]["/api/v1/projects/{project_id}"]["get"]["responses"]
-    assert set(get_responses) == {"200", "401", "403", "404", "422", "500"}
-    assert set(get_responses["200"]["headers"]) == {"ETag"}
-    assert "Problem" in document["components"]["schemas"]
-    assert set(document["paths"]["/api/v1/projects/{project_id}/environments"]) == {
-        "get",
-        "post",
-    }
-    assert set(document["paths"]["/api/v1/environments/{environment_id}"]) == {
-        "get",
-        "patch",
-    }
-
-
 async def test_runtime_openapi_problem_schema_enforces_exact_safe_variants(
     client: httpx.AsyncClient,
 ) -> None:

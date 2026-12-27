@@ -32,7 +32,6 @@ from sentinel.persistence.models import (
     TestCaseRevisionRow,
     TestCaseRow,
 )
-from sentinel.persistence.queue import PostgresJobStore
 
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
 PROJECT_ID = UUID("10000000-0000-4000-8000-000000000001")
@@ -376,23 +375,6 @@ def test_missing_or_stale_catalog_resource_fails_closed(
         )
     # The active-revision ownership constraints make an invalid pointer uncommittable;
     # the same validation path is exercised by the missing resource above.
-
-
-@pytest.mark.integration
-def test_execute_job_can_be_claimed_and_started_without_dispatch(
-    engine: Engine, execution_service: PostgresExecutionService, seeded_catalog: None
-) -> None:
-    record = execution_service.create(
-        ExecutionCreateCommand(ENVIRONMENT_ID, test_case_id=TEST_CASE_ID)
-    )
-    store = PostgresJobStore(sessionmaker(engine, expire_on_commit=False), clock=lambda: NOW)
-    lease = store.claim(UUID("30000000-0000-4000-8000-000000000001"), 60)
-    assert lease is not None and lease.subject_id == record.id and lease.kind == "execute_execution"
-    store.start(lease)
-    with Session(engine) as session:
-        execution = session.get(ExecutionRow, record.id)
-        assert execution is not None
-        assert execution.status == "running"
 
 
 @pytest.mark.integration

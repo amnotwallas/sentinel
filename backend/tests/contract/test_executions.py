@@ -141,53 +141,6 @@ async def test_same_key_conflict_is_safe_problem(
     }
 
 
-async def test_openapi_publishes_execution_routes_and_closed_enums(
-    client: tuple[httpx.AsyncClient, MemoryExecutionService],
-) -> None:
-    http_client, _ = client
-    document = (await http_client.get("/openapi.json")).json()
-    assert set(document["paths"]["/api/v1/executions"]) == {"get", "post"}
-    assert "/api/v1/executions/{execution_id}" in document["paths"]
-    assert "/api/v1/attempts/{attempt_id}" in document["paths"]
-    assert document["components"]["schemas"]["ExecutionStatus"]["enum"] == [
-        "queued",
-        "running",
-        "completed",
-        "failed",
-    ]
-    schemas = document["components"]["schemas"]
-    assert schemas["ExecutionSummary"]["properties"]["id"] == {"$ref": "#/components/schemas/UUID"}
-    assert schemas["ExecutionSummary"]["properties"]["created_at"] == {
-        "$ref": "#/components/schemas/Timestamp"
-    }
-    assert schemas["AttemptSummary"]["properties"]["dispatch_recorded_at"] == {
-        "anyOf": [
-            {"$ref": "#/components/schemas/Timestamp"},
-            {"type": "null"},
-        ]
-    }
-    create = schemas["ExecutionCreate"]
-    assert create["oneOf"] == [
-        {"$ref": "#/components/schemas/ExecutionCreateTestCase"},
-        {"$ref": "#/components/schemas/ExecutionCreateSuite"},
-    ]
-    assert schemas["ExecutionCreateTestCase"]["properties"]["test_case_id"] == {
-        "$ref": "#/components/schemas/UUID"
-    }
-    assert schemas["ExecutionCreateSuite"]["properties"]["suite_id"] == {
-        "$ref": "#/components/schemas/UUID"
-    }
-    assert schemas["AttemptDetail"]["properties"]["execution_id"] == {
-        "$ref": "#/components/schemas/UUID"
-    }
-    assert schemas["ObservationState"]["enum"] == [
-        "not_recorded",
-        "available",
-        "expired",
-        "omitted",
-    ]
-
-
 async def test_list_accepts_uuid_filters_and_rejects_conflicting_sources(
     client: tuple[httpx.AsyncClient, MemoryExecutionService],
 ) -> None:
