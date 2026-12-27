@@ -11,9 +11,8 @@ from opentelemetry.trace import Tracer
 
 from sentinel.execution.domain import Lease
 from sentinel.execution.ports import CancellationSignal
-from sentinel.persistence.queue import PostgresJobStore
 from sentinel.telemetry.evidence import MAX_LINKED_MATCHES
-from sentinel.telemetry.ports import LinkedTrace, TraceLookupPort
+from sentinel.telemetry.ports import CorrelationStore, LinkedTrace, TraceLookupPort
 
 LOOKUP_OFFSETS = (0, 1, 3, 7, 15, 31, 59)
 _SCHEDULER_TICK_SECONDS = 1.0
@@ -47,7 +46,7 @@ class TraceReconciliationService:
 
     def __init__(
         self,
-        store: PostgresJobStore,
+        store: CorrelationStore,
         lookup: TraceLookupPort,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

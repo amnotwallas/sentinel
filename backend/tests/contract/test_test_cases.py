@@ -277,32 +277,6 @@ async def test_decimal_definition_tokens_preserve_exact_json_number_text(
     assert b'"expected":0.123456789012345678901' in response.content
 
 
-async def test_test_case_openapi_documents_m2_routes(client: httpx.AsyncClient) -> None:
-    document = (await client.get("/openapi.json")).json()
-    assert set(
-        [
-            "/api/v1/projects/{project_id}/test-cases",
-            "/api/v1/test-cases/{test_case_id}",
-            "/api/v1/test-cases/{test_case_id}/revisions",
-        ]
-    ) <= set(document["paths"])
-    update = document["paths"]["/api/v1/test-cases/{test_case_id}"]["put"]
-    if_match = next(item for item in update["parameters"] if item["name"] == "if-match")
-    assert if_match["required"] is True
-    assert "ETag" in update["responses"]["200"]["headers"]
-    schemas = document["components"]["schemas"]
-    assert schemas["TestCaseWrite"]["properties"]["definition"] == {
-        "$ref": "#/components/schemas/TestDefinition"
-    }
-    assert schemas["TestCaseRevision"]["properties"]["definition"] == {
-        "$ref": "#/components/schemas/CanonicalTestDefinition"
-    }
-    assert schemas["TestCaseRevision"]["properties"]["created_at"] == {
-        "$ref": "#/components/schemas/Timestamp"
-    }
-    assert schemas["TestCaseRevisionPage"]["x-max-encoded-utf8-bytes"] == 1_048_576
-
-
 async def test_valid_other_resource_etag_is_a_revision_conflict(
     client: httpx.AsyncClient,
 ) -> None:

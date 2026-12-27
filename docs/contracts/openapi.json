@@ -497,7 +497,11 @@
             "title": "Reason"
           }
         },
-        "required": ["environment_id", "baseline_id", "reason"],
+        "required": [
+          "environment_id",
+          "baseline_id",
+          "reason"
+        ],
         "title": "BaselineActivationBody",
         "type": "object"
       },
@@ -651,7 +655,10 @@
             "$ref": "#/components/schemas/BaselineSummary"
           }
         },
-        "required": ["baseline", "activation"],
+        "required": [
+          "baseline",
+          "activation"
+        ],
         "title": "BaselineCreateResult",
         "type": "object"
       },
@@ -669,7 +676,10 @@
             "type": "string"
           }
         },
-        "required": ["source_attempt", "test_case"],
+        "required": [
+          "source_attempt",
+          "test_case"
+        ],
         "title": "BaselineLinks",
         "type": "object"
       },
@@ -698,7 +708,10 @@
             "title": "Next Cursor"
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "title": "BaselinePage",
         "type": "object"
       },
@@ -797,7 +810,11 @@
             "type": "array"
           }
         },
-        "required": ["eligible", "warning_codes", "ineligibility_codes"],
+        "required": [
+          "eligible",
+          "warning_codes",
+          "ineligibility_codes"
+        ],
         "title": "BaselinePromotionOutput",
         "type": "object"
       },
@@ -970,7 +987,9 @@
                   "const": true
                 }
               },
-              "required": ["exact_text_body"]
+              "required": [
+                "exact_text_body"
+              ]
             },
             "then": {
               "properties": {
@@ -981,7 +1000,9 @@
                   "$ref": "#/components/schemas/TextSelector"
                 }
               },
-              "required": ["text_body_selector"]
+              "required": [
+                "text_body_selector"
+              ]
             }
           }
         ],
@@ -1133,7 +1154,13 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "header_name", "expected"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "header_name",
+          "expected"
+        ],
         "type": "object"
       },
       "CanonicalHeaderName": {
@@ -1160,7 +1187,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "header_name"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "header_name"
+        ],
         "type": "object"
       },
       "CanonicalJSONSelector": {
@@ -1183,7 +1215,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "pointer", "normalizer"],
+        "required": [
+          "id",
+          "severity",
+          "pointer",
+          "normalizer"
+        ],
         "type": "object"
       },
       "CanonicalRedaction": {
@@ -1214,7 +1251,11 @@
             "type": "integer"
           }
         },
-        "required": ["schema_version", "json_pointers", "header_names"],
+        "required": [
+          "schema_version",
+          "json_pointers",
+          "header_names"
+        ],
         "type": "object"
       },
       "CanonicalRequest": {
@@ -1331,7 +1372,9 @@
                   "pattern": "^(?:[tT][rR][aA][cC][eE][pP][aA][rR][eE][nN][tT]|[tT][rR][aA][cC][eE][sS][tT][aA][tT][eE]|[hH][oO][sS][tT]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[uU][pP][gG][rR][aA][dD][eE]|[pP][rR][oO][xX][yY]-[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[tT][rR][aA][iI][lL][eE][rR]|[tT][eE]|[eE][xX][pP][eE][cC][tT])$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             }
           },
           {
@@ -1341,7 +1384,9 @@
                   "pattern": "^(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[pP][rR][oO][xX][yY]-[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][oO][kK][iI][eE]|[sS][eE][tT]-[cC][oO][oO][kK][iI][eE]|[xX]-[aA][pP][iI]-[kK][eE][yY])$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             },
             "then": {
               "properties": {
@@ -1358,7 +1403,9 @@
                   "pattern": "^[bB][aA][gG][gG][aA][gG][eE]$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             },
             "then": {
               "properties": {
@@ -1404,7 +1451,10 @@
             ]
           }
         },
-        "required": ["name", "value"],
+        "required": [
+          "name",
+          "value"
+        ],
         "type": "object"
       },
       "CanonicalTargetPolicy": {
@@ -1582,7 +1632,12 @@
             "$ref": "#/components/schemas/UUID"
           },
           "subject_type": {
-            "enum": ["environment", "test_case", "suite", "baseline"],
+            "enum": [
+              "environment",
+              "test_case",
+              "suite",
+              "baseline"
+            ],
             "title": "Subject Type",
             "type": "string"
           },
@@ -1630,7 +1685,9 @@
             "type": "array"
           }
         },
-        "required": ["changed_fields"],
+        "required": [
+          "changed_fields"
+        ],
         "title": "ChangeEventSummary",
         "type": "object"
       },
@@ -1639,7 +1696,12 @@
         "properties": {
           "fields": {
             "items": {
-              "enum": ["name", "version", "environment", "revision"],
+              "enum": [
+                "name",
+                "version",
+                "environment",
+                "revision"
+              ],
               "type": "string"
             },
             "maxItems": 4,
@@ -1654,7 +1716,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "fields"],
+        "required": [
+          "name",
+          "fields"
+        ],
         "title": "ComparisonAnchorChangeOutput",
         "type": "object"
       },
@@ -1675,7 +1740,10 @@
             "type": "string"
           }
         },
-        "required": ["reference_id", "changed"],
+        "required": [
+          "reference_id",
+          "changed"
+        ],
         "title": "ComparisonAnchorOutput",
         "type": "object"
       },
@@ -1696,7 +1764,9 @@
                   "const": true
                 }
               },
-              "required": ["exact_text_body"]
+              "required": [
+                "exact_text_body"
+              ]
             },
             "then": {
               "properties": {
@@ -1707,7 +1777,9 @@
                   "$ref": "#/components/schemas/TextSelector"
                 }
               },
-              "required": ["text_body_selector"]
+              "required": [
+                "text_body_selector"
+              ]
             }
           }
         ],
@@ -1802,7 +1874,10 @@
             "$ref": "#/components/schemas/Name"
           }
         },
-        "required": ["name", "definition"],
+        "required": [
+          "name",
+          "definition"
+        ],
         "type": "object"
       },
       "EnvironmentDetail": {
@@ -1908,7 +1983,9 @@
             "type": "object"
           }
         },
-        "required": ["base_url"],
+        "required": [
+          "base_url"
+        ],
         "type": "object",
         "x-max-canonical-utf8-bytes": 262144
       },
@@ -1935,7 +2012,10 @@
             ]
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "type": "object",
         "x-max-encoded-utf8-bytes": 1048576
       },
@@ -1943,10 +2023,14 @@
         "additionalProperties": false,
         "anyOf": [
           {
-            "required": ["name"]
+            "required": [
+              "name"
+            ]
           },
           {
-            "required": ["definition"]
+            "required": [
+              "definition"
+            ]
           }
         ],
         "description": "Nonempty:whole definition replacement=>new revision;name-only=>state_version/change event,no revision.",
@@ -2059,7 +2143,11 @@
             "$ref": "#/components/schemas/UUID"
           },
           "kind": {
-            "enum": ["assertion", "baseline_selector", "performance"],
+            "enum": [
+              "assertion",
+              "baseline_selector",
+              "performance"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -2098,7 +2186,12 @@
             "type": "integer"
           },
           "outcome": {
-            "enum": ["passed", "failed", "unevaluable", "not_evaluated"],
+            "enum": [
+              "passed",
+              "failed",
+              "unevaluable",
+              "not_evaluated"
+            ],
             "title": "Outcome",
             "type": "string"
           },
@@ -2115,7 +2208,10 @@
             "title": "Rule Id"
           },
           "severity": {
-            "enum": ["required", "advisory"],
+            "enum": [
+              "required",
+              "advisory"
+            ],
             "title": "Severity",
             "type": "string"
           }
@@ -2156,7 +2252,10 @@
             "$ref": "#/components/schemas/UUID"
           }
         },
-        "required": ["environment_id", "suite_id"],
+        "required": [
+          "environment_id",
+          "suite_id"
+        ],
         "type": "object"
       },
       "ExecutionCreateTestCase": {
@@ -2169,7 +2268,10 @@
             "$ref": "#/components/schemas/UUID"
           }
         },
-        "required": ["environment_id", "test_case_id"],
+        "required": [
+          "environment_id",
+          "test_case_id"
+        ],
         "type": "object"
       },
       "ExecutionDetail": {
@@ -2251,7 +2353,10 @@
             "$ref": "#/components/schemas/UUID"
           },
           "source_type": {
-            "enum": ["test_case", "suite"],
+            "enum": [
+              "test_case",
+              "suite"
+            ],
             "title": "Source Type",
             "type": "string"
           },
@@ -2419,12 +2524,19 @@
             "title": "Next Cursor"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "title": "ExecutionPage",
         "type": "object"
       },
       "ExecutionStatus": {
-        "enum": ["queued", "running", "completed", "failed"],
+        "enum": [
+          "queued",
+          "running",
+          "completed",
+          "failed"
+        ],
         "title": "ExecutionStatus",
         "type": "string"
       },
@@ -2478,7 +2590,10 @@
             "$ref": "#/components/schemas/UUID"
           },
           "source_type": {
-            "enum": ["test_case", "suite"],
+            "enum": [
+              "test_case",
+              "suite"
+            ],
             "title": "Source Type",
             "type": "string"
           },
@@ -2552,7 +2667,12 @@
             "type": "string"
           },
           "location": {
-            "enum": ["body", "path", "query", "header"],
+            "enum": [
+              "body",
+              "path",
+              "query",
+              "header"
+            ],
             "title": "Location",
             "type": "string"
           },
@@ -2567,7 +2687,12 @@
             "type": "string"
           }
         },
-        "required": ["location", "pointer", "code", "message"],
+        "required": [
+          "location",
+          "pointer",
+          "code",
+          "message"
+        ],
         "title": "FieldError",
         "type": "object"
       },
@@ -2597,7 +2722,13 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "header_name", "expected"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "header_name",
+          "expected"
+        ],
         "type": "object"
       },
       "HeaderName": {
@@ -2624,7 +2755,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "header_name"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "header_name"
+        ],
         "type": "object"
       },
       "Hostname": {
@@ -2666,7 +2802,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "pointer"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "pointer"
+        ],
         "type": "object"
       },
       "JSONBody": {
@@ -2680,7 +2821,10 @@
             "$ref": "#/components/schemas/JSONValueWithSecretLeaves"
           }
         },
-        "required": ["kind", "value"],
+        "required": [
+          "kind",
+          "value"
+        ],
         "type": "object"
       },
       "JSONEqualsAssertion": {
@@ -2703,7 +2847,13 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "pointer", "expected"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "pointer",
+          "expected"
+        ],
         "type": "object"
       },
       "JSONPointer": {
@@ -2730,7 +2880,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "pointer"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "pointer"
+        ],
         "type": "object"
       },
       "JSONSelector": {
@@ -2753,14 +2908,25 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "pointer"],
+        "required": [
+          "id",
+          "severity",
+          "pointer"
+        ],
         "type": "object"
       },
       "JSONTypeAssertion": {
         "additionalProperties": false,
         "properties": {
           "expected_type": {
-            "enum": ["null", "boolean", "number", "string", "array", "object"],
+            "enum": [
+              "null",
+              "boolean",
+              "number",
+              "string",
+              "array",
+              "object"
+            ],
             "type": "string"
           },
           "id": {
@@ -2777,7 +2943,13 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "pointer", "expected_type"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "pointer",
+          "expected_type"
+        ],
         "type": "object"
       },
       "JSONValue": {
@@ -2876,7 +3048,15 @@
         "type": "object"
       },
       "Method": {
-        "enum": ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"],
+        "enum": [
+          "GET",
+          "HEAD",
+          "OPTIONS",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
         "type": "string"
       },
       "Name": {
@@ -2885,7 +3065,10 @@
         "minLength": 1,
         "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
         "type": "string",
-        "x-normalization": ["NFC", "trim_outer_spaces"]
+        "x-normalization": [
+          "NFC",
+          "trim_outer_spaces"
+        ]
       },
       "NoneNormalizer": {
         "additionalProperties": false,
@@ -2899,7 +3082,10 @@
             "type": "integer"
           }
         },
-        "required": ["name", "version"],
+        "required": [
+          "name",
+          "version"
+        ],
         "type": "object"
       },
       "Normalizer": {
@@ -2925,7 +3111,12 @@
         ]
       },
       "ObservationState": {
-        "enum": ["not_recorded", "available", "expired", "omitted"],
+        "enum": [
+          "not_recorded",
+          "available",
+          "expired",
+          "omitted"
+        ],
         "title": "ObservationState",
         "type": "string"
       },
@@ -2978,7 +3169,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -2997,7 +3190,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3016,7 +3211,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3035,7 +3232,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3054,7 +3253,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3073,7 +3274,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3092,7 +3295,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3111,7 +3316,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3130,7 +3337,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3149,7 +3358,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3168,7 +3379,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3187,7 +3400,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3206,7 +3421,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3225,7 +3442,9 @@
           },
           {
             "not": {
-              "required": ["errors"]
+              "required": [
+                "errors"
+              ]
             },
             "properties": {
               "code": {
@@ -3292,7 +3511,12 @@
             "type": "string"
           }
         },
-        "required": ["type", "title", "status", "code"],
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
         "title": "Problem",
         "type": "object"
       },
@@ -3313,7 +3537,12 @@
             "$ref": "#/components/schemas/Name"
           }
         },
-        "required": ["id", "name", "created_at", "deleted_at"],
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "deleted_at"
+        ],
         "type": "object"
       },
       "ProjectCreate": {
@@ -3323,7 +3552,9 @@
             "$ref": "#/components/schemas/Name"
           }
         },
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "type": "object"
       },
       "ProjectPage": {
@@ -3349,7 +3580,10 @@
             ]
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "type": "object",
         "x-max-encoded-utf8-bytes": 1048576
       },
@@ -3371,28 +3605,44 @@
             "x-max-utf8-bytes": 4096
           }
         },
-        "required": ["name", "value"],
+        "required": [
+          "name",
+          "value"
+        ],
         "type": "object"
       },
       "Readiness": {
         "properties": {
           "postgres": {
-            "enum": ["available", "unavailable"],
+            "enum": [
+              "available",
+              "unavailable"
+            ],
             "title": "Postgres",
             "type": "string"
           },
           "status": {
-            "enum": ["ready", "unavailable"],
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
             "title": "Status",
             "type": "string"
           },
           "tempo": {
-            "enum": ["available", "unavailable"],
+            "enum": [
+              "available",
+              "unavailable"
+            ],
             "title": "Tempo",
             "type": "string"
           }
         },
-        "required": ["status", "postgres", "tempo"],
+        "required": [
+          "status",
+          "postgres",
+          "tempo"
+        ],
         "title": "Readiness",
         "type": "object"
       },
@@ -3455,7 +3705,9 @@
             "type": "string"
           }
         },
-        "required": ["self"],
+        "required": [
+          "self"
+        ],
         "title": "RelativeLinks",
         "type": "object"
       },
@@ -3540,7 +3792,10 @@
             "type": "boolean"
           }
         },
-        "required": ["method", "path"],
+        "required": [
+          "method",
+          "path"
+        ],
         "type": "object",
         "x-semantic-validation": [
           "connect/read<=total",
@@ -3578,7 +3833,9 @@
                   "pattern": "^(?:[tT][rR][aA][cC][eE][pP][aA][rR][eE][nN][tT]|[tT][rR][aA][cC][eE][sS][tT][aA][tT][eE]|[hH][oO][sS][tT]|[cC][oO][nN][tT][eE][nN][tT]-[lL][eE][nN][gG][tT][hH]|[tT][rR][aA][nN][sS][fF][eE][rR]-[eE][nN][cC][oO][dD][iI][nN][gG]|[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[uU][pP][gG][rR][aA][dD][eE]|[pP][rR][oO][xX][yY]-[cC][oO][nN][nN][eE][cC][tT][iI][oO][nN]|[tT][rR][aA][iI][lL][eE][rR]|[tT][eE]|[eE][xX][pP][eE][cC][tT])$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             }
           },
           {
@@ -3588,7 +3845,9 @@
                   "pattern": "^(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[pP][rR][oO][xX][yY]-[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[cC][oO][oO][kK][iI][eE]|[sS][eE][tT]-[cC][oO][oO][kK][iI][eE]|[xX]-[aA][pP][iI]-[kK][eE][yY])$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             },
             "then": {
               "properties": {
@@ -3605,7 +3864,9 @@
                   "pattern": "^[bB][aA][gG][gG][aA][gG][eE]$"
                 }
               },
-              "required": ["name"]
+              "required": [
+                "name"
+              ]
             },
             "then": {
               "properties": {
@@ -3651,7 +3912,10 @@
             ]
           }
         },
-        "required": ["name", "value"],
+        "required": [
+          "name",
+          "value"
+        ],
         "type": "object",
         "x-semantic-validation": [
           "case-insensitive unique names",
@@ -3676,7 +3940,10 @@
             "type": "string"
           }
         },
-        "required": ["name", "value"],
+        "required": [
+          "name",
+          "value"
+        ],
         "title": "ResponseHeader",
         "type": "object"
       },
@@ -3696,7 +3963,11 @@
             "title": "Body"
           },
           "body_kind": {
-            "enum": ["json", "text", "omitted"],
+            "enum": [
+              "json",
+              "text",
+              "omitted"
+            ],
             "title": "Body Kind",
             "type": "string"
           },
@@ -3781,7 +4052,12 @@
             "type": "integer"
           }
         },
-        "required": ["name", "version", "scale", "rounding"],
+        "required": [
+          "name",
+          "version",
+          "scale",
+          "rounding"
+        ],
         "type": "object"
       },
       "SHA256": {
@@ -3803,11 +4079,16 @@
             "$ref": "#/components/schemas/SecretName"
           }
         },
-        "required": ["$secret"],
+        "required": [
+          "$secret"
+        ],
         "type": "object"
       },
       "Severity": {
-        "enum": ["required", "advisory"],
+        "enum": [
+          "required",
+          "advisory"
+        ],
         "type": "string"
       },
       "SortScalarArrayNormalizer": {
@@ -3822,7 +4103,10 @@
             "type": "integer"
           }
         },
-        "required": ["name", "version"],
+        "required": [
+          "name",
+          "version"
+        ],
         "type": "object"
       },
       "StatusCodeAssertion": {
@@ -3850,7 +4134,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "expected_codes"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "expected_codes"
+        ],
         "type": "object"
       },
       "SuiteDetail": {
@@ -3915,7 +4204,10 @@
             ]
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "type": "object",
         "x-max-encoded-utf8-bytes": 1048576
       },
@@ -4039,7 +4331,10 @@
             "uniqueItems": true
           }
         },
-        "required": ["name", "test_case_revision_ids"],
+        "required": [
+          "name",
+          "test_case_revision_ids"
+        ],
         "type": "object",
         "x-semantic-validation": [
           "same project",
@@ -4186,7 +4481,10 @@
             ]
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "type": "object",
         "x-max-encoded-utf8-bytes": 1048576
       },
@@ -4261,7 +4559,10 @@
             ]
           }
         },
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "type": "object",
         "x-max-encoded-utf8-bytes": 1048576
       },
@@ -4320,10 +4621,14 @@
                       "const": true
                     }
                   },
-                  "required": ["allow_unsafe_replay"]
+                  "required": [
+                    "allow_unsafe_replay"
+                  ]
                 }
               },
-              "required": ["definition"]
+              "required": [
+                "definition"
+              ]
             },
             "then": {
               "properties": {
@@ -4332,7 +4637,9 @@
                   "type": "string"
                 }
               },
-              "required": ["unsafe_replay_acknowledgement"]
+              "required": [
+                "unsafe_replay_acknowledgement"
+              ]
             }
           }
         ],
@@ -4356,7 +4663,10 @@
             "default": null
           }
         },
-        "required": ["name", "definition"],
+        "required": [
+          "name",
+          "definition"
+        ],
         "type": "object"
       },
       "TestDefinition": {
@@ -4402,7 +4712,9 @@
             "type": "integer"
           }
         },
-        "required": ["request"],
+        "required": [
+          "request"
+        ],
         "type": "object",
         "x-max-canonical-utf8-bytes": 262144,
         "x-max-depth": 32
@@ -4421,7 +4733,10 @@
             "x-max-utf8-bytes": 131072
           }
         },
-        "required": ["kind", "value"],
+        "required": [
+          "kind",
+          "value"
+        ],
         "type": "object"
       },
       "TextEqualsAssertion": {
@@ -4444,7 +4759,12 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity", "kind", "expected"],
+        "required": [
+          "id",
+          "severity",
+          "kind",
+          "expected"
+        ],
         "type": "object"
       },
       "TextSelector": {
@@ -4457,7 +4777,10 @@
             "$ref": "#/components/schemas/Severity"
           }
         },
-        "required": ["id", "severity"],
+        "required": [
+          "id",
+          "severity"
+        ],
         "type": "object"
       },
       "Timestamp": {
@@ -4501,7 +4824,9 @@
             "type": "string"
           }
         },
-        "required": ["service"],
+        "required": [
+          "service"
+        ],
         "title": "TraceDeploymentEvidenceOutput",
         "type": "object"
       },
@@ -4519,7 +4844,11 @@
             ]
           },
           "context_continuity": {
-            "enum": ["connected", "broken", "unknown"],
+            "enum": [
+              "connected",
+              "broken",
+              "unknown"
+            ],
             "title": "Context Continuity",
             "type": "string"
           },
@@ -4585,7 +4914,10 @@
         "additionalProperties": false,
         "properties": {
           "correlation_source": {
-            "enum": ["sentinel_context", "baggage_attribute_search"],
+            "enum": [
+              "sentinel_context",
+              "baggage_attribute_search"
+            ],
             "title": "Correlation Source",
             "type": "string"
           },
@@ -4663,7 +4995,10 @@
             "type": "integer"
           },
           "relation": {
-            "enum": ["primary", "linked"],
+            "enum": [
+              "primary",
+              "linked"
+            ],
             "title": "Relation",
             "type": "string"
           },
@@ -4774,7 +5109,9 @@
             "title": "Version"
           }
         },
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "title": "TraceServiceEvidenceOutput",
         "type": "object"
       },
@@ -4961,7 +5298,9 @@
           {}
         ],
         "summary": "Get Attempt",
-        "tags": ["attempts"]
+        "tags": [
+          "attempts"
+        ]
       }
     },
     "/api/v1/environments/{environment_id}": {
@@ -5056,7 +5395,9 @@
           {}
         ],
         "summary": "Get Environment",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "patch": {
         "operationId": "update_environment",
@@ -5225,7 +5566,9 @@
           {}
         ],
         "summary": "Update Environment",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/executions": {
@@ -5412,7 +5755,9 @@
           {}
         ],
         "summary": "List Executions",
-        "tags": ["executions"]
+        "tags": [
+          "executions"
+        ]
       },
       "post": {
         "operationId": "create_execution",
@@ -5551,7 +5896,9 @@
           {}
         ],
         "summary": "Create Execution",
-        "tags": ["executions"]
+        "tags": [
+          "executions"
+        ]
       }
     },
     "/api/v1/executions/{execution_id}": {
@@ -5668,7 +6015,9 @@
           {}
         ],
         "summary": "Get Execution",
-        "tags": ["executions"]
+        "tags": [
+          "executions"
+        ]
       }
     },
     "/api/v1/projects": {
@@ -5775,7 +6124,9 @@
           {}
         ],
         "summary": "List Projects",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "post": {
         "operationId": "create_project",
@@ -5902,7 +6253,9 @@
           {}
         ],
         "summary": "Create Project",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/projects/{project_id}": {
@@ -5997,7 +6350,9 @@
           {}
         ],
         "summary": "Get Project",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/projects/{project_id}/environments": {
@@ -6114,7 +6469,9 @@
           {}
         ],
         "summary": "List Environments",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "post": {
         "operationId": "create_environment",
@@ -6273,7 +6630,9 @@
           {}
         ],
         "summary": "Create Environment",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/projects/{project_id}/suites": {
@@ -6390,7 +6749,9 @@
           {}
         ],
         "summary": "List Suites",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "post": {
         "operationId": "create_suite",
@@ -6549,7 +6910,9 @@
           {}
         ],
         "summary": "Create Suite",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/projects/{project_id}/test-cases": {
@@ -6666,7 +7029,9 @@
           {}
         ],
         "summary": "List Test Cases",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "post": {
         "operationId": "create_test_case",
@@ -6825,7 +7190,9 @@
           {}
         ],
         "summary": "Create Test Case",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/suites/{suite_id}": {
@@ -6970,7 +7337,9 @@
           {}
         ],
         "summary": "Get Suite",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "put": {
         "operationId": "revise_suite",
@@ -7139,7 +7508,9 @@
           {}
         ],
         "summary": "Revise Suite",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/test-cases/{test_case_id}": {
@@ -7284,7 +7655,9 @@
           {}
         ],
         "summary": "Get Test Case",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       },
       "put": {
         "operationId": "revise_test_case",
@@ -7453,7 +7826,9 @@
           {}
         ],
         "summary": "Revise Test Case",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/api/v1/test-cases/{test_case_id}/baseline-activations": {
@@ -7622,7 +7997,9 @@
           {}
         ],
         "summary": "Activate Baseline",
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/test-cases/{test_case_id}/baselines": {
@@ -7796,7 +8173,9 @@
           {}
         ],
         "summary": "List Baselines",
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       },
       "post": {
         "operationId": "promote_baseline",
@@ -7963,7 +8342,9 @@
           {}
         ],
         "summary": "Promote Baseline",
-        "tags": ["baselines"]
+        "tags": [
+          "baselines"
+        ]
       }
     },
     "/api/v1/test-cases/{test_case_id}/revisions": {
@@ -8080,7 +8461,9 @@
           {}
         ],
         "summary": "List Test Case Revisions",
-        "tags": ["catalog"]
+        "tags": [
+          "catalog"
+        ]
       }
     },
     "/health/live": {

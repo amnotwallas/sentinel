@@ -9,8 +9,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.execution.attempts import ResponseArtifact
-from sentinel.execution.domain import TransportOutcome
-from sentinel.persistence.attempts import PostgresAttemptStore
+from sentinel.execution.domain import DispatchCertainty, TransportOutcome
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineComparisonRow,
@@ -30,6 +29,7 @@ from sentinel.persistence.models import (
 from sentinel.persistence.queue import PostgresJobStore
 from sentinel.persistence.retention import PostgresRetentionStore
 from sentinel.regression.baselines import BaselineScope, ScopeState, make_scope_etag
+from tests.integration.attempt_rows import dispatch_attempt, finish_attempt, prepare_attempt
 from tests.integration.test_m4_baseline_services import (
     NOW,
     _add_source,
@@ -228,20 +228,23 @@ def test_retention_boundaries_preserve_baselines_and_live_correlation(
     queue = PostgresJobStore(factory, clock=lambda: NOW)
     lease = queue.claim(uuid4(), 60)
     assert lease is not None and lease.subject_id == live_execution_id
-    attempts = PostgresAttemptStore(factory, clock=lambda: NOW)
-    artifact_attempt = attempts.create_prepared(live_item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        artifact_attempt.id,
-        lease,
+    artifact_attempt_id = prepare_attempt(factory, live_item_id, now=NOW)
+    dispatch_attempt(
+        factory,
+        artifact_attempt_id,
+        now=NOW,
         fingerprint="f" * 64,
         trace_id="e" * 32,
         span_id="a" * 16,
     )
-    attempts.record_response(
-        artifact_attempt.id,
-        lease,
-        ResponseArtifact(
-            artifact_attempt.id,
+    finish_attempt(
+        factory,
+        artifact_attempt_id,
+        now=NOW,
+        outcome=TransportOutcome.RESPONSE_RECEIVED,
+        certainty=DispatchCertainty.RESPONSE_RECEIVED,
+        artifact=ResponseArtifact(
+            artifact_attempt_id,
             200,
             {},
             "json",
@@ -252,7 +255,6 @@ def test_retention_boundaries_preserve_baselines_and_live_correlation(
             NOW,
             NOW + timedelta(days=7),
         ),
-        outcome=TransportOutcome.RESPONSE_RECEIVED,
     )
 
     at_artifact_expiry = _store(factory, lambda: NOW + timedelta(days=7), batch_size=1)
@@ -269,9 +271,9 @@ def test_retention_boundaries_preserve_baselines_and_live_correlation(
         assert session.get(ExecutionRow, ids["execution"]) is None
         assert session.get(TestAttemptRow, ids["attempt"]) is None
         assert session.get(ExecutionItemRow, ids["item"]) is None
-        assert session.get(ResponseArtifactRow, artifact_attempt.id) is None
+        assert session.get(ResponseArtifactRow, artifact_attempt_id) is None
         assert session.get(ExecutionRow, live_execution_id) is not None
-        assert session.get(TestAttemptRow, artifact_attempt.id) is not None
+        assert session.get(TestAttemptRow, artifact_attempt_id) is not None
         assert session.get(IdempotencyRecordRow, "a" * 64) is None
         baseline = session.get(BaselineRow, promoted.baseline.id)
         assert baseline is not None

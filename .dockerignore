@@ -16,7 +16,6 @@
 **/venv
 **/env
 **/ENV
-**/node_modules
 **/dist
 **/build
 **/__pycache__
@@ -30,10 +29,6 @@
 **/coverage
 **/htmlcov
 **/*.egg-info
-**/*.tsbuildinfo
-**/.vite
-**/.npm
-**/.pnpm-store
 **/logs
 **/*.log
 **/*.sqlite

@@ -156,11 +156,24 @@ independent and defaults to 7 days in the example configuration.
 
 ## Operator responsibilities
 
-- Keep `.env` and mounted secrets private. Compose gives the API token to the
-  server-side Vite proxy; do not expose it through a `VITE_` variable or a client
-  bundle.
+- Keep `.env` and mounted secrets private. API clients send the token as a
+  bearer header; do not embed it in browser code or a client bundle.
 - Allow private outbound targets only through an explicit target hostname or
   CIDR allowlist. DNS resolution and each redirect hop still pass target policy.
+- Set `SENTINEL_TARGET_ALLOWED_PORTS` to the JSON list of target ports the worker
+  may call. The default is `[80,443]`. In `.env`, keep the quotes:
+  `SENTINEL_TARGET_ALLOWED_PORTS='[80,443,3000]'`. Without them, a space makes
+  `uv run --env-file` skip the rest of the file, including retention settings. An
+  environment can narrow this list but never widen it, and an invalid or empty list
+  stops startup. To apply a change under Compose, run `up -d` again; `restart` keeps
+  the old value. A permitted port does not permit a private address: that still
+  needs the environment allowlist.
+- Inside Compose, `localhost` is the worker container. To test an API running on
+  the host, use `http://host.docker.internal:<port>` and add
+  `host.docker.internal` to the environment's `allowed_hostnames`. Linux also needs
+  `extra_hosts: ["host.docker.internal:host-gateway"]` on the worker service, and
+  the API must listen on an address the Docker bridge can reach, not only on
+  `127.0.0.1`.
 - Back up PostgreSQL and test restore before an upgrade. Sentinel does not
   encrypt or back up the database. The API and worker do not run migrations;
   apply them explicitly after reviewing release notes:

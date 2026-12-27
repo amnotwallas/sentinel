@@ -84,34 +84,6 @@ class RedirectRejectionCode(StrEnum):
     REDIRECT_LIMIT_EXCEEDED = "redirect_limit_exceeded"
 
 
-class AttemptInvalidTransition(ValueError):
-    pass
-
-
-_ATTEMPT_TRANSITIONS: dict[AttemptState, frozenset[AttemptState]] = {
-    AttemptState.PREPARED: frozenset({AttemptState.FAILED, AttemptState.DISPATCHING}),
-    AttemptState.DISPATCHING: frozenset(
-        {
-            AttemptState.RESPONSE_RECEIVED,
-            AttemptState.TRANSPORT_FAILED,
-            AttemptState.REPLAY_SCHEDULED,
-            AttemptState.INDETERMINATE,
-        }
-    ),
-    AttemptState.RESPONSE_RECEIVED: frozenset({AttemptState.EVALUATED, AttemptState.FAILED}),
-    AttemptState.TRANSPORT_FAILED: frozenset(),
-    AttemptState.EVALUATED: frozenset(),
-    AttemptState.REPLAY_SCHEDULED: frozenset(),
-    AttemptState.INDETERMINATE: frozenset(),
-    AttemptState.FAILED: frozenset(),
-}
-
-
-def validate_attempt_transition(source: AttemptState, target: AttemptState) -> None:
-    if target not in _ATTEMPT_TRANSITIONS[source]:
-        raise AttemptInvalidTransition(f"invalid attempt transition: {source} -> {target}")
-
-
 def validate_transition(source: JobState, target: JobState, *, renewal: bool = False) -> None:
     allowed = {
         JobState.PENDING: {JobState.LEASED, JobState.DEAD},

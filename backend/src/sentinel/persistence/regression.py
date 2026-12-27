@@ -36,9 +36,8 @@ if TYPE_CHECKING:
         SourceAssessment,
     )
     from sentinel.regression.ports import BaselineRepository
-from sentinel.regression.policy import canonical_json
+from sentinel.regression.policy import canonical_json, reason_is_valid
 
-MAX_EVALUATION_EVIDENCE_BYTES = 4096
 MAX_BASELINE_VALUE_BYTES = 4096
 MAX_BASELINE_DOCUMENT_BYTES = 1_048_576
 MAX_BASELINE_VALUES = 128
@@ -116,21 +115,8 @@ def _canonical_bytes(value: object) -> int:
         raise PersistenceValidationError("value is not canonically representable") from exc
 
 
-def bounded_evidence(value: object) -> BoundedEvidence:
-    """Keep an evidence value whole or omit it; never persist a misleading prefix."""
-
-    return BoundedEvidence(
-        value=value if _canonical_bytes(value) <= MAX_EVALUATION_EVIDENCE_BYTES else None,
-        omitted=_canonical_bytes(value) > MAX_EVALUATION_EVIDENCE_BYTES,
-    )
-
-
 def validate_reason(reason: str | None) -> None:
-    if reason is None:
-        return
-    if not 1 <= len(reason.encode("utf-8")) <= 500 or any(
-        ord(character) < 0x20 or ord(character) == 0x7F for character in reason
-    ):
+    if not reason_is_valid(reason):
         raise PersistenceValidationError("reason is outside the bounded text contract")
 
 

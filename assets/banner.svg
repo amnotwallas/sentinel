@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="733" viewBox="0 0 2200 733">
+<!-- Source of banner.jpg. Export with headless Chrome at 2200x733, then convert to JPEG. -->
+<defs>
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="3"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.18  0 0 0 0.55 -0.12"/>
+  </filter>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+    <feDropShadow dx="7" dy="12" stdDeviation="9" flood-color="#6b5530" flood-opacity="0.28"/>
+  </filter>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+    <path d="M36 0H0V36" fill="none" stroke="#d9c9a6" stroke-width="1.5"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#3a3842" stroke-width="2" opacity="0.28"/>
+  </pattern>
+  <pattern id="hatch-y" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#d99a00" stroke-width="3" opacity="0.55"/>
+  </pattern>
+</defs>
+<style>
+  text { font-family: "Chalkboard SE", "Comic Neue", cursive; fill: #3a3842; }
+  .ink { fill: none; stroke: #3a3842; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .thin { fill: none; stroke: #3a3842; stroke-width: 3; stroke-linecap: round; }
+  .gold { fill: none; stroke: #f0ae14; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+  .light { fill: #fbf1dc; }
+</style>
+
+<rect width="2200" height="733" fill="#f5e6c9"/>
+
+<!-- sparks -->
+<g class="gold" filter="url(#rough)">
+  <path d="M10 108l26 14M30 86l16 28M60 80l-4 30"/>
+  <path d="M2136 124l2 36M2172 135l-22 30M2190 164l-32 12"/>
+</g>
+
+<!-- left: define, run, compare -->
+<g filter="url(#shadow)"><g filter="url(#rough)">
+  <rect x="55" y="148" width="128" height="128" rx="8" class="light"/><rect x="55" y="148" width="128" height="128" rx="8" class="ink"/>
+  <rect x="245" y="148" width="128" height="128" rx="8" class="light"/><rect x="245" y="148" width="128" height="128" rx="8" class="ink"/>
+  <rect x="435" y="148" width="128" height="128" rx="8" class="light"/><rect x="435" y="148" width="128" height="128" rx="8" class="ink"/>
+</g></g>
+<g filter="url(#rough)">
+  <path class="thin" d="M82 182h18v18H82zM82 224h18v18H82zM114 192h42M114 234h42"/>
+  <path class="gold" d="M84 190l7 7 13-18M84 232l7 7 13-18" style="stroke-width:6"/>
+  <path d="M287 180l56 32-56 32z" fill="#f0ae14" stroke="#3a3842" stroke-width="5" stroke-linejoin="round"/>
+  <path class="ink" d="M462 190h74M462 190l18-14M462 190l18 14M536 234h-74M536 234l-18-14M536 234l-18 14"/>
+  <path class="ink" d="M190 212h44M222 200l14 12-14 12M380 212h44M412 200l14 12-14 12"/>
+  <path class="gold" d="M112 356C230 420 400 418 502 356M470 354l34 0-12 32"/>
+</g>
+<g font-size="34" text-anchor="middle">
+  <text x="119" y="322">define</text><text x="309" y="322">run</text><text x="499" y="322">compare</text>
+</g>
+
+<!-- left: taped note -->
+<g filter="url(#shadow)"><g filter="url(#rough)">
+  <path d="M62 470l500-20 8 138-32 20-44-4-34 14-52-10-46 13-58-9-52 12-60-8-50 10-48-12-26-12z" class="light" stroke="#3a3842" stroke-width="3"/>
+</g></g>
+<rect x="245" y="436" width="132" height="42" fill="#f0ae14" opacity="0.72" transform="rotate(-4 311 457)" filter="url(#rough)"/>
+<text x="315" y="520" font-size="36" text-anchor="middle">what changed?</text>
+<g font-size="34" text-anchor="middle">
+  <text x="170" y="578">v1.4</text><text x="458" y="578">v1.5</text>
+</g>
+<path class="ink" d="M232 566h160M376 552l18 14-18 14" filter="url(#rough)"/>
+
+<!-- center: trace on grid paper -->
+<g filter="url(#shadow)"><g filter="url(#rough)">
+  <rect x="655" y="118" width="885" height="540" rx="38" class="light"/>
+  <rect x="655" y="118" width="885" height="540" rx="38" fill="url(#grid)"/>
+  <rect x="655" y="118" width="885" height="540" rx="38" class="ink" style="stroke-width:7"/>
+</g></g>
+<g filter="url(#rough)" class="thin">
+  <path d="M670 92h850M670 92v-18M741 92v-10M812 92v-18M883 92v-10M953 92v-18M1024 92v-10M1095 92v-18M1166 92v-10M1237 92v-18M1308 92v-10M1378 92v-18M1449 92v-10M1520 92v-18"/>
+</g>
+<g font-size="26" text-anchor="middle">
+  <text x="670" y="62">0</text><text x="812" y="62">20</text><text x="953" y="62">40</text><text x="1095" y="62">60</text><text x="1237" y="62">80</text><text x="1378" y="62">100</text><text x="1520" y="62">120</text>
+</g>
+
+<g filter="url(#rough)">
+  <rect x="775" y="146" width="520" height="62" rx="12" fill="#eee0bf" stroke="#3a3842" stroke-width="4"/>
+  <rect x="775" y="146" width="520" height="62" rx="12" fill="url(#hatch)"/>
+  <rect x="885" y="152" width="300" height="50" rx="24" class="light"/>
+</g>
+<text x="1035" y="188" font-size="34" text-anchor="middle">GET /checkout</text>
+
+<g filter="url(#rough)">
+  <path class="thin" d="M712 290v254M712 342h60M712 442h240M712 544h370" opacity="0.6"/>
+  <rect x="712" y="238" width="760" height="52" rx="10" fill="#eee0bf" stroke="#3a3842" stroke-width="4"/>
+  <rect x="712" y="238" width="760" height="52" rx="10" fill="url(#hatch)"/>
+  <rect x="772" y="316" width="190" height="52" rx="10" fill="#eee0bf" stroke="#3a3842" stroke-width="4"/>
+  <rect x="772" y="316" width="190" height="52" rx="10" fill="url(#hatch)"/>
+  <rect x="952" y="416" width="480" height="52" rx="10" fill="#eee0bf" stroke="#3a3842" stroke-width="4"/>
+  <rect x="952" y="416" width="480" height="52" rx="10" fill="url(#hatch)"/>
+  <rect x="1082" y="518" width="350" height="52" rx="10" fill="#fbdf8e" stroke="#3a3842" stroke-width="5"/>
+  <rect x="1082" y="518" width="350" height="52" rx="10" fill="url(#hatch-y)"/>
+</g>
+<g font-size="30">
+  <rect x="728" y="246" width="70" height="36" rx="17" class="light"/><text x="763" y="274" text-anchor="middle">api</text>
+  <rect x="788" y="324" width="90" height="36" rx="17" class="light"/><text x="833" y="352" text-anchor="middle">auth</text>
+  <rect x="968" y="424" width="120" height="36" rx="17" class="light"/><text x="1028" y="452" text-anchor="middle">orders</text>
+  <rect x="1098" y="526" width="96" height="36" rx="17" class="light"/><text x="1146" y="554" text-anchor="middle">db</text>
+</g>
+<g filter="url(#rough)">
+  <path class="gold" d="M1448 500c-60-40-360-30-394 26-28 52 70 90 228 86 150-4 214-50 186-92" style="stroke-width:7"/>
+  <path class="ink" d="M1382 526l34 36M1416 526l-34 36" style="stroke-width:8"/>
+  <path class="ink" d="M932 596c34 22 68 14 100-20M1006 578l28-4-6 28"/>
+</g>
+<text x="855" y="600" font-size="40" text-anchor="middle">where?</text>
+
+<!-- right: failed check card -->
+<g filter="url(#shadow)">
+  <g transform="rotate(5 1895 220)" filter="url(#rough)">
+    <rect x="1772" y="110" width="300" height="330" class="light"/><rect x="1772" y="110" width="300" height="330" fill="url(#grid)"/>
+  </g>
+  <path d="M1690 165l445 28-12 205-36 16-40-12-48 10-44-14-60 8-52-12-56 6-46-14-50-2-14-14z" fill="#3a3842" filter="url(#rough)"/>
+</g>
+<g filter="url(#rough)">
+  <path d="M1866 137h92l16 58h-126z" fill="#2b2933"/>
+  <path d="M1896 140l2-42c-10-40 50-40 40 0l2 42" class="ink" style="stroke-width:7"/>
+  <path d="M1716 268h392" stroke="#fbf1dc" stroke-width="3" opacity="0.7" fill="none"/>
+  <path d="M1722 310l30 30M1752 310l-30 30" stroke="#f0ae14" stroke-width="10" stroke-linecap="round" fill="none"/>
+</g>
+<text x="1722" y="248" font-size="38" style="fill:#fbf1dc">what broke?</text>
+<text x="1772" y="337" font-size="36" style="fill:#fbf1dc">status 500 &#8800; 200</text>
+<text x="1772" y="387" font-size="28" style="fill:#c9c2b4">1 check failed</text>
+
+<!-- ruler and pencil -->
+<g filter="url(#shadow)"><g transform="rotate(-9 1910 505)" filter="url(#rough)">
+  <rect x="1690" y="468" width="445" height="72" rx="8" fill="#f8d36b" stroke="#3a3842" stroke-width="4"/>
+  <path class="thin" d="M1712 470v26M1730 470v14M1748 470v14M1766 470v14M1784 470v26M1802 470v14M1820 470v14M1838 470v14M1856 470v26M1874 470v14M1892 470v14M1910 470v14M1928 470v26M1946 470v14M1964 470v14M1982 470v14M2000 470v26M2018 470v14M2036 470v14M2054 470v14M2072 470v26M2090 470v14M2108 470v14"/>
+</g></g>
+<g transform="rotate(-9 1910 505)" font-size="26" text-anchor="middle">
+  <text x="1716" y="528">0</text><text x="1784" y="528">10</text><text x="1856" y="528">20</text><text x="1928" y="528">30</text><text x="2000" y="528">40</text><text x="2072" y="528">50</text>
+</g>
+<g filter="url(#shadow)"><g transform="rotate(-15 1930 630)" filter="url(#rough)">
+  <path d="M1716 630l62-22v44z" fill="#f4dcae" stroke="#3a3842" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M1716 630l24-9v18z" fill="#3a3842"/>
+  <rect x="1778" y="608" width="330" height="44" fill="#57545f" stroke="#3a3842" stroke-width="4"/>
+  <path d="M1784 620h318" stroke="#b9b5c4" stroke-width="4"/>
+  <path d="M2108 608h26q16 2 16 22t-16 22h-26z" fill="#f0ae14" stroke="#3a3842" stroke-width="4"/>
+</g></g>
+
+<rect width="2200" height="733" filter="url(#grain)" opacity="0.5" style="mix-blend-mode:multiply"/>
+</svg>

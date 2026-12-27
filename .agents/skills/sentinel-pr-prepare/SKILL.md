@@ -14,9 +14,9 @@ local contents first; publication permissions come from the user's instruction.
 | Scope and target | Task/milestone, approved base, actual branch and remote |
 | Candidate | Commit SHA, or tracked diff digest plus eligible untracked paths/hashes |
 | Verification | Exact commands/results/counts against that candidate |
-| Compatibility | Migration SQL/up/down, schemas/generated types and relevant ADR |
+| Compatibility | Migration SQL/up/down, OpenAPI contract and relevant ADR |
 | Review/risks | Findings/resolution, unrun checks, blockers and runtime limits |
-| Remote CI | Exact pushed SHA, run URL and all three job results when available |
+| Remote CI | Exact pushed SHA, run URL and every job result when available |
 
 Read-only identity commands: `git status --short --branch`, `git remote -v`,
 `git rev-parse HEAD`, `git rev-parse BASE`, `git diff --name-status BASE`,

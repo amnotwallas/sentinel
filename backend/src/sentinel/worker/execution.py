@@ -12,6 +12,7 @@ from sentinel.execution.domain import Lease
 from sentinel.execution.orchestration import ExecutionOrchestrator
 from sentinel.persistence.orchestration import PostgresOrchestrationStore
 from sentinel.security.secrets import EnvironmentSecretResolver
+from sentinel.security.targets import DeploymentTargetPolicy
 from sentinel.telemetry.execution import OpenTelemetryTraceLifecycle
 from sentinel.transport.http import HTTPTransportAdapter
 from sentinel.worker.runtime import (
@@ -30,7 +31,12 @@ def build_execution_orchestrator(
         PostgresOrchestrationStore(
             sessions, artifact_retention=timedelta(days=settings.artifact_retention_days)
         ),
-        HTTPTransportAdapter(ca_bundle=settings.target_ca_bundle),
+        HTTPTransportAdapter(
+            deployment_policy=DeploymentTargetPolicy(
+                allowed_ports=tuple(settings.target_allowed_ports)
+            ),
+            ca_bundle=settings.target_ca_bundle,
+        ),
         EnvironmentSecretResolver(),
         OpenTelemetryTraceLifecycle(tracer),
         artifact_retention=timedelta(days=settings.artifact_retention_days),

@@ -31,7 +31,7 @@ Sentinel reports evidence. It does not infer or claim root cause.
    OpenTelemetry client context, persists dispatch intent, and sends the request.
 7. Sentinel redacts and bounds captured data, evaluates assertions and baseline
    selectors, records a verdict, and correlates the attempt with Tempo.
-8. The UI shows the verdict, deterministic evidence, relevant configuration
+8. The API exposes the verdict, deterministic evidence, relevant configuration
    changes, and trace availability without treating missing telemetry as a test
    failure.
 9. The operator may promote an eligible successful attempt to a new immutable
@@ -121,19 +121,18 @@ Sentinel reports evidence. It does not infer or claim root cause.
   unavailable telemetry.
 - Links from attempts to Tempo when a trace is available.
 
-### Local UI
+### Operator interface
 
-- Project/environment setup.
-- Test-case and suite authoring.
-- Execution start and execution history.
-- Attempt details showing assertions, baseline comparison, performance warnings,
-  transport/execution errors, and redacted response evidence.
-- Baseline review and manual promotion.
-- Trace status and navigation, including clear missing/partial telemetry messages.
-- A change timeline limited to evidence known by Sentinel and supplied telemetry.
+- The versioned HTTP API and its OpenAPI document are the only operator
+  interface. The web UI is deferred by
+  [ADR 0012](architecture/ADRs/0012-api-first-defer-web-ui.md).
+- The API covers project/environment setup, test-case and suite authoring,
+  execution start and history, attempt evidence, baseline promotion, trace
+  status, and change evidence.
 
 ## Explicitly excluded
 
+- A web UI (deferred by ADR 0012).
 - Multi-user accounts, roles, organizations, or multi-tenancy.
 - Billing, hosted control planes, or proprietary services.
 - AI-generated tests, summaries, anomaly detection, or root-cause analysis.
@@ -190,7 +189,7 @@ database commit never downgrades `possibly_sent`.
 
 - `GET`, `HEAD`, and `OPTIONS` are replayable by default.
 - Other methods are not replayed unless the test revision explicitly sets
-  `allow_unsafe_replay: true`. The UI and API must describe the possible duplicate
+  `allow_unsafe_replay: true`. The API must describe the possible duplicate
   side effect before accepting that setting.
 - A replay creates a new attempt. It never reuses the ambiguous attempt ID or
   trace context.
@@ -286,7 +285,7 @@ tests or the documented Docker Compose acceptance run.
 
 ### Installation and boundaries
 
-- A fresh checkout starts the frontend, API, worker, PostgreSQL, and Tempo using
+- A fresh checkout starts the API, worker, PostgreSQL, and Tempo using
   documented Docker Compose commands and no other required infrastructure.
 - The API and worker use the same backend package but run as separate processes.
 - Data survives API or worker restart.
@@ -294,8 +293,8 @@ tests or the documented Docker Compose acceptance run.
 
 ### Definition and execution
 
-- An operator can create an environment, test case, and suite from the UI and
-  API without persisting resolved secrets.
+- An operator can create an environment, test case, and suite through the API
+  without persisting resolved secrets.
 - Starting an execution returns `202` before its HTTP request completes.
 - A worker claims a runnable job exclusively while another worker skips it.
 - A suite executes its cases in stored order and records a distinct attempt for
@@ -368,7 +367,7 @@ tests or the documented Docker Compose acceptance run.
 
 ## Security and retention defaults
 
-- API/frontend bind: `127.0.0.1` only.
+- API bind: `127.0.0.1` only.
 - Non-loopback API binding: requires an operator-supplied bearer token from an
   environment variable; Sentinel does not store the token.
 - TLS certificate-chain and hostname verification: required for HTTPS; minimum

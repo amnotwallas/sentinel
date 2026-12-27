@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.execution.domain import DispatchCertainty, Lease, LeaseLost, TransportOutcome
 from sentinel.execution.ports import DispatchCancelled
-from sentinel.persistence.attempts import PostgresAttemptStore
 from sentinel.persistence.models import ExecutionRow, JobRow, TestAttemptRow, TraceReferenceRow
 from sentinel.persistence.queue import PostgresJobStore
 from sentinel.telemetry.ports import (
@@ -25,6 +24,7 @@ from sentinel.telemetry.ports import (
 from sentinel.telemetry.reconciliation import LOOKUP_OFFSETS, TraceReconciliationService
 from sentinel.worker.runtime import WorkerCancellation
 from tests.conftest import Clock
+from tests.integration.attempt_rows import dispatch_attempt, finish_attempt, prepare_attempt
 from tests.integration.test_attempt_persistence import (
     NOW,
     _execution_with_job,
@@ -94,18 +94,12 @@ def correlation_job(engine: Engine, clock: Clock) -> tuple[PostgresJobStore, Lea
     queue = PostgresJobStore(factory, clock=clock)
     execution_lease = queue.claim(uuid4(), 1000)
     assert execution_lease is not None
-    attempts = PostgresAttemptStore(factory, clock=clock)
-    attempt = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        attempt.id,
-        execution_lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    attempts.record_transport_failure(
-        attempt.id,
-        execution_lease,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=clock())
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=clock(),
         outcome=TransportOutcome.TOTAL_TIMEOUT,
         certainty=DispatchCertainty.POSSIBLY_SENT,
     )
@@ -233,31 +227,30 @@ async def test_available_evidence_anchors_to_same_pinned_prior_primary(
 ) -> None:
     queue, lease, execution_lease = correlation_job(engine, clock)
     factory = sessionmaker(engine, expire_on_commit=False)
-    attempts = PostgresAttemptStore(factory, clock=clock)
     with Session(engine) as session:
         current_reference = session.get(TraceReferenceRow, lease.trace_reference_id)
         assert current_reference is not None
         item_id = current_reference.execution_item_id
 
-    previous_attempt = attempts.create_prepared(
-        item_id, attempt_id=uuid4(), now=NOW - timedelta(seconds=20)
-    )
-    attempts.checkpoint_dispatch(
-        previous_attempt.id,
-        execution_lease,
+    previous_attempt_id = prepare_attempt(factory, item_id, now=NOW - timedelta(seconds=20))
+    dispatch_attempt(
+        factory,
+        previous_attempt_id,
+        now=clock(),
         fingerprint="d" * 64,
         trace_id="d" * 32,
         span_id="e" * 16,
     )
-    attempts.record_transport_failure(
-        previous_attempt.id,
-        execution_lease,
+    finish_attempt(
+        factory,
+        previous_attempt_id,
+        now=clock(),
         outcome=TransportOutcome.TOTAL_TIMEOUT,
         certainty=DispatchCertainty.POSSIBLY_SENT,
     )
     with Session(engine) as session:
         previous_reference = session.scalar(
-            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == previous_attempt.id)
+            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == previous_attempt_id)
         )
         assert previous_reference is not None
         previous_reference.status = "available"
@@ -276,28 +269,30 @@ async def test_available_evidence_anchors_to_same_pinned_prior_primary(
         previous_reference_id = previous_reference.id
         session.commit()
 
-    replay_attempt = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    replay_successor = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        replay_attempt.id,
-        execution_lease,
+    replay_attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    replay_successor_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(
+        factory,
+        replay_attempt_id,
+        now=clock(),
         fingerprint="f" * 64,
         trace_id="e" * 32,
         span_id="f" * 16,
     )
-    attempts.record_transport_failure(
-        replay_attempt.id,
-        execution_lease,
+    finish_attempt(
+        factory,
+        replay_attempt_id,
+        now=clock(),
         outcome=TransportOutcome.TOTAL_TIMEOUT,
         certainty=DispatchCertainty.POSSIBLY_SENT,
     )
     with Session(engine) as session:
-        replay_row = session.get(TestAttemptRow, replay_attempt.id)
+        replay_row = session.get(TestAttemptRow, replay_attempt_id)
         replay_reference = session.scalar(
-            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == replay_attempt.id)
+            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == replay_attempt_id)
         )
         assert replay_row is not None and replay_reference is not None
-        replay_row.replay_successor_id = replay_successor.id
+        replay_row.replay_successor_id = replay_successor_id
         replay_reference.status = "available"
         replay_reference.updated_at = NOW
         replay_reference.evidence_json = {

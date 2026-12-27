@@ -10,8 +10,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
-from sentinel.persistence.regression import PersistenceValidationError, validate_reason
-from sentinel.regression.policy import canonical_json
+from sentinel.regression.policy import canonical_json, reason_is_valid
 
 if TYPE_CHECKING:
     from sentinel.catalog.changes import ChangeEvent
@@ -187,10 +186,8 @@ class BaselinePage:
 
 
 def _validate_reason_or_raise(reason: str | None) -> None:
-    try:
-        validate_reason(reason)
-    except PersistenceValidationError as error:
-        raise BaselineValidationError from error
+    if not reason_is_valid(reason):
+        raise BaselineValidationError
 
 
 def _validate_acknowledgements(warnings: tuple[str, ...], acknowledged: Sequence[str]) -> None:

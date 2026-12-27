@@ -1,6 +1,8 @@
 # Milestone 6 UI handoff
 
-Status: **M5 complete; M6 preparation only**.
+Status: **historical; Milestone 6 is deferred by
+[ADR 0012](../architecture/ADRs/0012-api-first-defer-web-ui.md)**. The frontend paths
+below no longer exist.
 
 This handoff starts from accepted M5 implementation SHA
 `18d72162c26575778ab94556d0f85c2c76ecc75d`. It records the backend and typed
@@ -10,8 +12,7 @@ does not authorize backend changes, new API routes, M7 work, or UI coding.
 
 ## Existing backend and API capabilities
 
-The current versioned API is described by [frontend/openapi.json](../../frontend/openapi.json)
-and [generated TypeScript](../../frontend/src/shared/api/generated/schema.ts).
+The current versioned API is described by [openapi.json](../contracts/openapi.json).
 The available `/api/v1` surfaces are:
 
 - Projects: list, create, and read.

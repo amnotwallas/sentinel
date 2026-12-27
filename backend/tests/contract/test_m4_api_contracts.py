@@ -88,19 +88,6 @@ async def baseline_client() -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-def test_m4_routes_and_result_schemas_are_published() -> None:
-    document = create_app(Settings(otlp_endpoint=None)).openapi()
-    paths = document["paths"]
-    assert set(paths["/api/v1/test-cases/{test_case_id}/baselines"]) == {"get", "post"}
-    assert set(paths["/api/v1/test-cases/{test_case_id}/baseline-activations"]) == {"post"}
-    assert "BaselineComparisonOutput" in document["components"]["schemas"]
-    assert "EvaluationOutput" in document["components"]["schemas"]
-    assert "baseline_comparison" in document["components"]["schemas"]["AttemptDetail"]["properties"]
-    assert (
-        "pinned_change_events" in document["components"]["schemas"]["ExecutionDetail"]["properties"]
-    )
-
-
 async def test_baseline_list_returns_scope_etag_and_links(
     baseline_client: httpx.AsyncClient,
 ) -> None:
