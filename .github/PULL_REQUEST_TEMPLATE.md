@@ -10,9 +10,9 @@ Exact commands, results and test counts:
 
 PostgreSQL/migration SQL/up/down/drift evidence, when applicable:
 
-OpenAPI/generated-client and Docker evidence, when applicable:
+OpenAPI contract and Docker evidence, when applicable:
 
-CI run URL and backend/frontend/compose results, after an authorized push:
+CI run URL and backend/Compose results, after an authorized push:
 
 ## Review and risks
 

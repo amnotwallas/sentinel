@@ -1,6 +1,6 @@
 ---
 name: sentinel-feature
-description: Use when implementing or fixing a Sentinel feature, assigning a vertical slice, or preparing concurrent backend and frontend work.
+description: Use when implementing or fixing a Sentinel feature, assigning a vertical slice, or preparing concurrent work.
 ---
 
 # Sentinel feature reference
@@ -16,7 +16,7 @@ copying it into every prompt.
 | No approved slice or unresolved wire decision | Complete its contract packet before compatibility surfaces |
 | Concurrent writers | Assign absolute isolated worktrees, disjoint paths and separate `_test` databases |
 | Shared file needed | Coordinator applies proposal or transfers ownership before edits |
-| API changes | Backend owns schemas; coordinator owns both generated artifacts; frontend waits for that handoff |
+| API changes | Backend owns schemas; coordinator owns the exported OpenAPI contract |
 | Slice ready | Return tested candidate identity and evidence, then coordinator integrates |
 
 For a production behavior change, add the lowest-layer failing test, confirm the
@@ -26,9 +26,8 @@ review skill where sensitive data or boundaries change. API transports invoke
 services; domain types stay independent of framework/ORM schemas.
 
 Example packet: M2-03 backend owns environment files/tests and its allocated
-migration; coordinator owns `api/app.py`, fixture/model registration and generated
-types. Frontend tests the integrated project contract in another worktree. Record
-the common base SHA, database/ports, incoming interfaces and exact acceptance cases.
+migration; coordinator owns `api/app.py`, fixture/model registration and the
+OpenAPI contract. Record the common base SHA, database/ports, incoming interfaces and exact acceptance cases.
 
 Handoff: task ID, changed paths, base/candidate SHA or uncommitted fingerprint,
 focused/final commands and results, migration SQL/up/down evidence, generated
@@ -37,4 +36,4 @@ merge permissions come from the user, not the task's passing tests.
 
 Common mistakes: a new worktree does not inherit uncommitted files; a spawned
 agent may share the checkout; a unique Compose project does not replace fixed
-host ports. M2 client work does not authorize the M6 authoring UI.
+host ports. The web UI is deferred by ADR 0012.

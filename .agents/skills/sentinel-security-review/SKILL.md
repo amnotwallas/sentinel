@@ -18,7 +18,7 @@ Architecture requirements live there; this skill provides the review procedure.
 | Persistence/change events | Source-to-sink path, redaction before write, safe summaries and rollback |
 | Logs/spans/problems | Closed safe fields, exception/input handling and synthetic canary absence |
 | Network/runtime | Applicable SSRF/DNS/redirect/TLS/size/timeout and bind/token tests |
-| Frontend/artifacts | No secrets in browser settings, fixtures, generated examples or reports |
+| Artifacts | No secrets in fixtures, generated examples or reports |
 
 Start with filenames: `git diff --name-status BASE`,
 `git ls-files --others --exclude-standard`, and a scoped `rg -l` search for

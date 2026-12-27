@@ -14,20 +14,19 @@ earlier plans remain historical ledgers.
 ## Roles and ownership
 
 Use the smallest useful team: coordinator plus one writer for a sequential slice;
-add frontend and QA when they have independent work. Four roles are a ceiling,
-not four permanently running agents. Stop spawning when the next task depends on
+add QA when it has independent work. Three roles are a ceiling, not three
+permanently running agents. Stop spawning when the next task depends on
 the current writer. Agents inherit the available model; no model matrix is needed.
 
 | Role | Responsibility | Write ownership |
 | --- | --- | --- |
-| Coordinator/integration | Scope, dependency ordering, task packets, resource allocation, contract decisions, integration and evidence | Shared wiring, model registration, migration chain, OpenAPI/generated types, root policy/docs, CI/infra unless explicitly assigned |
+| Coordinator/integration | Scope, dependency ordering, task packets, resource allocation, contract decisions, integration and evidence | Shared wiring, model registration, migration chain, OpenAPI contract, root policy/docs, CI/infra unless explicitly assigned |
 | Backend implementer | Domain/application behavior, adapters, transport schemas/routes and focused tests | The slice's named backend files; proposes migrations and wiring to coordinator |
-| Frontend implementer | Typed API consumption, component behavior and accessibility when the milestone permits UI | Named frontend source/tests; consumes the coordinator's generated contract |
 | QA/security reviewer | Independent invariant, concurrency, privacy and regression review; reproducible findings | Read-only by default. When assigned acceptance tests, only separately named test files in its own worktree |
 
 One writer owns each file at a time. Shared files include `api/app.py`,
 `api/problems.py`, `persistence/models.py`, `migrations/env.py`,
-`tests/conftest.py`, dependency locks, the two generated API artifacts, CI and root
+`tests/conftest.py`, dependency locks, the exported OpenAPI contract, CI and root
 docs. A writer needing another owner's file sends a concrete proposal; the
 coordinator either applies it or transfers ownership before editing starts.
 Backend may write a migration only after the coordinator allocates its revision
@@ -49,9 +48,8 @@ Focused tests / relevant final gates / commit and remote authorization
 Use concrete paths, not overlapping wildcards. A dependency handoff contains the
 public interface, synthetic examples, error/ETag semantics, revision/document
 versions and the approved base SHA. Mark unresolved decisions explicitly.
-Frontend can review existing consumers and prepare tests while an API changes;
-code depending on new types waits for the generated-contract handoff. Milestone 2
-includes client types and contract consumption, with authoring UI reserved for M6.
+The web UI is deferred by
+[ADR 0012](../architecture/ADRs/0012-api-first-defer-web-ui.md).
 
 Return a concise handoff with changed files, candidate SHA or uncommitted content
 fingerprint, exact commands/results, migration SQL/up/down evidence, contract drift,
@@ -60,8 +58,7 @@ does not imply PostgreSQL or Compose acceptance passed.
 
 ## Parallelism and integration
 
-Safe parallel work: independent read-only audits; frontend consumption of a frozen
-contract while backend implements another slice; QA acceptance tests in exclusively
+Safe parallel work: independent read-only audits; QA acceptance tests in exclusively
 owned files; pure validators against agreed interfaces while project persistence
 is built. Backend submodules can be split only when their ports and write sets are
 fixed. This does not require a fifth agent.
@@ -78,10 +75,10 @@ Integration gates:
 2. Focused TDD evidence and relevant local gates pass on the candidate being reviewed.
 3. Independent review covers transactions, concurrency, privacy and compatibility;
    findings include file/line, consequence and reproducible evidence.
-4. Coordinator integrates one reviewed slice, regenerates types once, and runs
+4. Coordinator integrates one reviewed slice, exports the contract once, and runs
    PostgreSQL/migration and contract gates on that combined candidate.
 5. Run full-stack acceptance at milestone/infrastructure boundaries. After an
-   authorized push, all existing backend/frontend/compose CI jobs must pass for
+   authorized push, all existing backend and Compose CI jobs must pass for
    the exact resulting SHA. Review findings and CI failures must be resolved or
    explicitly reported; a reviewer is not a substitute for tests.
 
@@ -106,12 +103,12 @@ worktree for that same task. Never force-remove a worktree with pending changes.
 Branches use the task and milestone, for example `feat/m4-<slice>`,
 `test/m3-acceptance`, or `fix/m3-<defect>`. A short-lived integration branch is
 useful only when several reviewed slices must be combined; otherwise each slice
-targets `main`. No permanent backend/frontend branches. Keep PRs scoped to one
+targets `main`. No permanent component branches. Keep PRs scoped to one
 acceptance outcome; the coordinator controls integration order and migration IDs.
 
 Git shares refs and object storage across worktrees. Serialize commit/rebase/merge
-and branch-management operations. Do not copy `.env`, secret stores, `.venv` or
-`node_modules` into another task; install locked dependencies per worktree.
+and branch-management operations. Do not copy `.env`, secret stores, or `.venv`
+into another task; install locked dependencies per worktree.
 Do not add `.worktreeinclude` entries for secrets.
 
 ## Runtime isolation

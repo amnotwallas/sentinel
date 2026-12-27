@@ -21,8 +21,8 @@ Current implementation status is tracked in the [roadmap](../ROADMAP.md).
 Milestones 1, 2, and 3 are accepted; the Milestone 3 implementation is
 `a41670b5c9da5410d0bd50d4ceaca495d23998bf`. The runtime includes versioned
 definitions, durable executions and attempts, safe HTTP dispatch/recovery,
-redacted observations, and execution read APIs. Evaluation/baselines, Tempo
-reconciliation, and the complete UI remain later milestones.
+redacted observations, and execution read APIs. Evaluation/baselines and
+Tempo reconciliation are also complete; release hardening remains.
 
 The component responsibilities and data model below describe the complete MVP
 architecture. Sections that cover later milestones are target contracts, not a
@@ -34,7 +34,7 @@ recovery behavior is documented in
 
 ```mermaid
 flowchart LR
-    Browser[React UI] -->|HTTP /api/v1| API[FastAPI API process]
+    Client[Operator HTTP client] -->|HTTP /api/v1| API[FastAPI API process]
     API --> PG[(PostgreSQL)]
     Worker[Python worker process] -->|lease and checkpoint| PG
     Worker -->|bounded HTTP request\nW3C context| Target[Application under test]
@@ -44,8 +44,8 @@ flowchart LR
     API -->|stored correlation status| PG
 ```
 
-Required Docker Compose services are `frontend`, `api`, `worker`, `postgres`,
-and `tempo`. An OpenTelemetry Collector may be documented as an optional
+Required Docker Compose services are `api`, `worker`, `postgres`, and `tempo`.
+An OpenTelemetry Collector may be documented as an optional
 deployment adapter, but it is not required by the MVP and must not become an
 application dependency.
 
@@ -56,20 +56,12 @@ there are no internal network APIs or independently versioned backend services.
 
 ## 3. Component responsibilities
 
-### 3.1 Frontend
+### 3.1 Operator clients
 
-The React application owns presentation and interaction only. It:
-
-- edits project, environment, test, suite, and baseline resources through the
-  versioned API;
-- starts executions and polls execution resources with bounded backoff;
-- renders backend-owned lifecycle and verdict enums without reimplementing their
-  transition rules;
-- displays redacted evidence, change records, and trace availability;
-- links to the configured Tempo UI when a trace is available.
-
-It never resolves secrets, calls target applications, queries Tempo directly, or
-decides whether a result is a regression.
+Operators use the versioned HTTP API directly; no web UI ships with the MVP
+([ADR 0012](ADRs/0012-api-first-defer-web-ui.md)). A client may render lifecycle,
+verdict, and trace state, but the API owns those decisions. Clients do not need
+access to secrets, target applications, or Tempo.
 
 ### 3.2 API process
 
@@ -316,7 +308,7 @@ pending -> missing -------> available
 - `tempo_unavailable`: the latest lookup could not reach Tempo. It is retryable
   until the deadline and remains distinguishable if retries exhaust.
 - `expired`: the lookup window ended with no trace. Trace retention may later
-  remove an `available` trace; the UI must then say retained correlation metadata
+  remove an `available` trace; the API must then say retained correlation metadata
   exists but trace content has expired.
 
 None of these states changes an execution verdict.
@@ -380,7 +372,7 @@ None of these states changes an execution verdict.
 4. If Tempo attribute search is enabled, it may discover other traces whose spans
    record the attempt baggage. Those become `linked` references with indirect
    provenance.
-5. The API exposes stored correlation state; no UI request has to block on Tempo.
+5. The API exposes stored correlation state; no API request has to block on Tempo.
 
 ## 8. Deterministic regression policy
 
@@ -686,16 +678,6 @@ sentinel/
 │       ├── unit/
 │       ├── integration/
 │       └── contract/
-├── frontend/
-│   ├── package.json
-│   ├── src/
-│   │   ├── features/
-│   │   │   ├── catalog/
-│   │   │   ├── executions/
-│   │   │   ├── baselines/
-│   │   │   └── traces/
-│   │   └── shared/
-│   └── tests/
 ├── infra/
 │   ├── compose.yaml
 │   ├── tempo/
@@ -709,8 +691,8 @@ sentinel/
 └── .github/workflows/
 ```
 
-Generated OpenAPI client artifacts, if committed, live under
-`frontend/src/shared/api/generated/` and are regenerated in CI to detect drift.
+The committed OpenAPI document is `docs/contracts/openapi.json`. CI regenerates it
+to detect drift.
 
 ## 15. Technical limitations and evolution triggers
 
@@ -757,3 +739,4 @@ boundary and operator configuration remain part of the security model.
 - [ADR 0007: Conservative outbound execution safety](ADRs/0007-outbound-execution-safety.md)
 - [ADR 0008: HTTP dispatch outcomes and TLS policy](ADRs/0008-http-dispatch-outcomes-and-tls-policy.md)
 - [ADR 0011: Trace correlation and evidence contract](ADRs/0011-trace-correlation-and-evidence-contract.md)
+- [ADR 0012: API-first MVP with the web UI deferred](ADRs/0012-api-first-defer-web-ui.md)

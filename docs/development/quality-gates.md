@@ -1,15 +1,13 @@
 # Local quality gates
 
 Run from the worktree root. Install locked dependencies with `make setup`.
-These wrappers reuse existing tools and do not replace the three CI jobs.
+These wrappers reuse existing tools and do not replace the CI jobs.
 `make check-fast` is local feedback, not milestone acceptance.
 
 | Gate | Command | When |
 | --- | --- | --- |
 | Backend lint/format/strict types + non-integration tests | `make check-backend` | Backend edits and handoff |
-| Frontend lint/format/strict types + Vitest + build | `make check-frontend` | Frontend edits and handoff |
-| OpenAPI and TypeScript byte-for-byte drift, temporary outputs | `make check-contract` | API/client changes and integration |
-| Planned M2 schema/examples and temporary TypeScript compilation | `make check-planned-contract` | Contract planning/handoff |
+| OpenAPI byte-for-byte drift, temporary output | `make check-contract` | API changes and integration |
 | Developer checker lint/format/strict types | `make check-tooling` | Checker changes |
 | All preceding local gates | `make check-fast` | Integrated local candidate |
 | Rendered Compose configuration and loopback ports | `make check-compose-config` | Infrastructure or milestone gate |
@@ -21,7 +19,6 @@ failure, implement, then run that test and the relevant final gates. Examples:
 
 ```sh
 env -u SENTINEL_API_TOKEN -u SENTINEL_API_HOST uv run --frozen --project backend pytest backend/tests/unit/test_jobs.py
-npm --prefix frontend test -- tests/App.test.tsx
 ```
 
 The backend wrapper removes the runtime token and bind-host variables only for
@@ -34,35 +31,15 @@ uncommitted changes, without normalizing away accidental edits.
 
 ## Contract handoff
 
-`make check-planned-contract` validates local-only schema references, the 16
-planned catalog operations, positive/negative structural examples and generated
-TypeScript examples in a temporary directory. It uses the existing locked
-Redocly/AJV dependency, adds no package, and leaves runtime artifacts unchanged.
-It meta-validates every component, including unused future models, and rejects
-unplanned operations, including TRACE. The installed TypeScript generator needs
-`defaultNonNullable: false` to preserve optional inputs and explicit discriminator
-mappings to preserve wire tags. Its recursive indexed array types trigger TS2502;
-the checker uses the public `postTransform` API to derive named recursive aliases
-from the generated AST and rejects any generated `any`. No wire shape is handwritten.
-When these definitions enter the active API, the coordinator must apply the same
-generation options/transform to the active generator and its drift check in that
-slice. The current health-only generator and existing CI remain unchanged.
-It does not prove service transactions, secret-literal policy, decimal fidelity,
-UTF-8 byte limits, or runtime Pydantic conformance; each slice adds those tests.
-The planned contracts include future execution/import components without routes;
-imports are outside current MVP/M2 and need a product/ADR decision before implementation.
-
 Only the assigned generated-contract owner updates committed artifacts:
 
 ```sh
-env -u SENTINEL_API_TOKEN -u SENTINEL_API_HOST uv run --frozen --project backend python -m sentinel.api.export frontend/openapi.json
-npm --prefix frontend run api:generate
+make export-contract
 make check-contract
 ```
 
-Use a clean shell for regeneration as well. Review both artifact diffs and run
-frontend typecheck/tests. The backend's Pydantic schemas are authoritative;
-handwritten TypeScript shapes or edits to generated types are not a workaround.
+Use a clean shell for regeneration as well and review the artifact diff. The
+backend's Pydantic schemas are authoritative; do not edit the exported document.
 Keep examples synthetic and verify response headers and problem schemas in API
 contract tests. Do not regenerate in two worktrees while integrating one API slice.
 
@@ -77,7 +54,7 @@ Change project/database/ports for each simultaneous writer and record them in th
 task packet. Use a dedicated validation shell so these synthetic exports cannot
 overwrite settings in a running development session. Inspect `docker compose ls`
 and `docker ps --format '{{.Names}} {{.Ports}}'`; on macOS, also inspect
-`lsof -nP -iTCP:55432 -iTCP:58000 -iTCP:55173 -iTCP:53200 -iTCP:54318 -sTCP:LISTEN`.
+`lsof -nP -iTCP:55432 -iTCP:58000 -iTCP:53200 -iTCP:54318 -sTCP:LISTEN`.
 If a project or port is occupied, choose different values rather than stopping it.
 The commands below never reuse the ordinary `sentinel` project.
 
@@ -93,8 +70,6 @@ services:
     ports: !override ["127.0.0.1:55432:5432"]
   api:
     ports: !override ["127.0.0.1:58000:8000"]
-  frontend:
-    ports: !override ["127.0.0.1:55173:5173"]
   tempo:
     ports: !override ["127.0.0.1:53200:3200", "127.0.0.1:54318:4318"]
 YAML
@@ -128,7 +103,7 @@ uv run --frozen --project backend alembic -c backend/alembic.ini current
 ```
 
 The full-stack gate can reuse this task-owned disposable project after native
-tests finish. Reserve all five ports; only one agent owns this runtime. On this
+tests finish. Reserve all four ports; only one agent owns this runtime. On this
 macOS installation Docker builds may require the Docker Desktop credential-helper
 directory on command-local `PATH`: `/Applications/Docker.app/Contents/Resources/bin`.
 
@@ -136,7 +111,7 @@ directory on command-local `PATH`: `/Applications/Docker.app/Contents/Resources/
 docker compose --env-file /dev/null -p "$sentinel_check_project" -f infra/compose.yaml -f "$sentinel_check_override" run --build --rm api alembic upgrade head
 docker compose --env-file /dev/null -p "$sentinel_check_project" -f infra/compose.yaml -f "$sentinel_check_override" up -d --build --wait --wait-timeout 180
 docker compose --env-file /dev/null -p "$sentinel_check_project" -f infra/compose.yaml -f "$sentinel_check_override" exec -T api python -m sentinel.worker.smoke
-curl --fail http://127.0.0.1:55173/health/live
+curl --fail http://127.0.0.1:58000/health/live
 docker compose --env-file /dev/null -p "$sentinel_check_project" -f infra/compose.yaml -f "$sentinel_check_override" stop tempo
 uv run --frozen --project backend python -c "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:58000/health/ready', timeout=5)); assert r['status']=='ready' and r['tempo']=='unavailable'"
 ```
@@ -164,8 +139,8 @@ pass on the integrated candidate, not only on an earlier dependency branch.
 Changing candidate files after verification invalidates the affected evidence.
 
 The existing `checks` workflow already runs backend PostgreSQL tests and migration
-round trips, frontend contract drift and quality checks, and Compose probe/outage
-acceptance. After an authorized push, verify all three job results against the
+round trips, OpenAPI contract drift, and Compose probe/outage
+acceptance. After an authorized push, verify every job result against the
 exact pushed SHA and include the run URL. Local passing results do not establish
 remote CI status. Do not retry a deterministic failure repeatedly without first
 investigating its cause.

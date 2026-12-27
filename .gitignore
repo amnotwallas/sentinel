@@ -38,18 +38,9 @@ __pycache__/
 coverage.xml
 htmlcov/
 build/
+dist/
 *.egg-info/
 .eggs/
-
-# Frontend dependencies, caches, builds, and test output
-node_modules/
-dist/
-coverage/
-*.tsbuildinfo
-.vite/
-.npm/
-.pnpm-store/
-.eslintcache
 
 # Local runtime data and database exports
 logs/
@@ -71,4 +62,4 @@ logs/
 .superpowers/
 .worktrees/
 
-# Keep dependency locks and the OpenAPI/client artifacts: CI verifies them.
+# Keep the dependency lock and the OpenAPI artifact: CI verifies them.

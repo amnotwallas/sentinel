@@ -17,14 +17,13 @@ Every milestone that changes production behavior must include:
 
 - tests at the lowest useful layer plus PostgreSQL integration tests where state,
   locking, or JSONB is involved;
-- typed Python and TypeScript interfaces with no unreviewed suppressions;
-- Ruff, mypy, ESLint, Prettier, pytest, and Vitest checks relevant to the changed
-  code;
+- typed Python interfaces with no unreviewed suppressions;
+- Ruff, mypy, and pytest checks relevant to the changed code;
 - an Alembic migration for every schema change, tested both up and down where
   safe;
 - structured, secret-safe logs and OpenTelemetry instrumentation at new process
   boundaries;
-- OpenAPI updates and generated-client drift checks for API changes;
+- OpenAPI updates and contract drift checks for API changes;
 - documentation and an ADR for any decision that changes accepted architecture;
 - exact verification commands and results in the change handoff.
 
@@ -339,45 +338,17 @@ Make direct trace correlation reliable and missing/partial telemetry graceful.
 - Stopping Tempo leaves execution and regression behavior fully functional.
 - Broken propagation produces an honest partial/missing explanation.
 
-## Milestone 6: MVP user interface
+## Milestone 6: MVP user interface (deferred)
 
-### Goal
+Status: **DEFERRED** without a date by
+[ADR 0012](architecture/ADRs/0012-api-first-defer-web-ui.md). The frontend shell,
+its toolchain, and its CI job were removed. The
+[Milestone 6 UI handoff](development/milestone-6-handoff.md) is a historical
+record. Reintroducing a UI requires a new ADR.
 
-Expose the complete supported workflow without adding backend features.
-
-The preparation boundary and unresolved interaction decisions are recorded in
-the [Milestone 6 UI handoff](development/milestone-6-handoff.md). It does not
-authorize implementation.
-
-### Deliverables
-
-- Project/environment setup and versioned test/suite authoring.
-- Execution start, polling, filtering, and history.
-- Attempt detail with lifecycle, verdict, assertions, selected baseline diffs,
-  performance warnings, transport outcomes, and truncation/redaction notices.
-- Baseline eligibility review, explicit promotion confirmation, history, and
-  compatible rollback.
-- Trace states, direct/indirect provenance, Tempo links, and missing/partial
-  explanations.
-- Definition/baseline/deployment evidence timeline using only backend-provided
-  facts.
-- Keyboard-accessible controls, focus management, semantic status text, and
-  non-color-only verdict indicators.
-
-### Required tests
-
-- Components render every lifecycle, verdict, and trace state from typed fixtures.
-- Unsafe replay and baseline promotion require explicit, unambiguous confirmation.
-- Secrets never round-trip into form responses.
-- Polling stops on terminal execution state while trace reconciliation can update
-  independently.
-- Accessibility checks cover the main author-run-investigate-promote workflow.
-
-### Exit criteria
-
-- A user can complete the full MVP journey from the browser.
-- The UI does not invent classification or causal language absent from the API.
-- Frontend and OpenAPI types have no drift.
+The current focus is improving the API. Its scope still needs an approved
+contract. The first known gap is that the worker accepts only target ports 80 and
+443, because no setting supplies the deployment target policy.
 
 ## Milestone 7: Retention, hardening, and release candidate
 

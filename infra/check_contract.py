@@ -1,4 +1,4 @@
-"""Verify generated contracts in temporary files without rewriting the checkout."""
+"""Verify the committed OpenAPI contract without rewriting the checkout."""
 
 import os
 import subprocess
@@ -9,63 +9,27 @@ from tempfile import TemporaryDirectory
 
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
-    frontend = root / "frontend"
-    tools = frontend / "node_modules" / ".bin"
-    if not all((tools / tool).exists() for tool in ("prettier", "openapi-typescript")):
-        print("Missing frontend tools; run make setup.", file=sys.stderr)
-        return 2
+    committed = root / "docs/contracts/openapi.json"
 
     # Contract output must not depend on an operator's runtime configuration or secrets.
     environment = {
         key: value for key, value in os.environ.items() if not key.startswith("SENTINEL_")
     }
     with TemporaryDirectory(prefix="sentinel-contract-") as directory:
-        output = Path(directory)
-        spec = output / "openapi.json"
-        schema = output / "schema.ts"
+        generated = Path(directory) / "openapi.json"
         subprocess.run(
-            [sys.executable, "-m", "sentinel.api.export", str(spec)],
+            [sys.executable, "-m", "sentinel.api.export", str(generated)],
             cwd=root,
             env=environment,
             check=True,
         )
-        formatted = subprocess.run(
-            [
-                "node",
-                str(tools / "prettier"),
-                "--config",
-                str(frontend / ".prettierrc.json"),
-                str(spec),
-            ],
-            cwd=frontend,
-            env=environment,
-            stdout=subprocess.PIPE,
-            check=True,
-        )
-        spec.write_bytes(formatted.stdout)
-        subprocess.run(
-            [
-                "node",
-                str(frontend / "scripts" / "generate-api.mjs"),
-                str(spec),
-                str(schema),
-            ],
-            cwd=output,
-            env=environment,
-            stdout=subprocess.DEVNULL,
-            check=True,
-        )
-        drift = False
-        for generated, committed in (
-            (spec, frontend / "openapi.json"),
-            (schema, frontend / "src/shared/api/generated/schema.ts"),
-        ):
-            if not committed.exists() or generated.read_bytes() != committed.read_bytes():
-                print(f"Contract drift: {committed.relative_to(root)}", file=sys.stderr)
-                drift = True
-        if drift:
+        if not committed.exists() or generated.read_bytes() != committed.read_bytes():
+            print(
+                f"Contract drift: {committed.relative_to(root)}; run make export-contract.",
+                file=sys.stderr,
+            )
             return 1
-    print("OpenAPI and generated TypeScript match; checkout artifacts were not rewritten.")
+    print("OpenAPI contract matches; checkout artifacts were not rewritten.")
     return 0
 
 
@@ -74,6 +38,3 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.returncode) from None
-    except FileNotFoundError:
-        print("Missing input or executable; run make setup and check Node/Python.", file=sys.stderr)
-        raise SystemExit(2) from None

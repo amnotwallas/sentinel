@@ -66,26 +66,6 @@ services:
     stop_grace_period: 15s
     restart: unless-stopped
 
-  frontend:
-    build:
-      context: ..
-      dockerfile: frontend/Dockerfile
-    environment:
-      SENTINEL_API_PROXY: http://api:8000
-      # Vite's server-side API proxy injects this; Vite does not expose it to browser code.
-      SENTINEL_API_TOKEN: ${SENTINEL_API_TOKEN:?Generate a bearer token in .env}
-    ports:
-      - "127.0.0.1:5173:5173"
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    restart: unless-stopped
-
   tempo:
     image: grafana/tempo:2.9.0
     command: ["-config.file=/etc/tempo.yaml"]

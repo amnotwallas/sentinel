@@ -156,9 +156,8 @@ independent and defaults to 7 days in the example configuration.
 
 ## Operator responsibilities
 
-- Keep `.env` and mounted secrets private. Compose gives the API token to the
-  server-side Vite proxy; do not expose it through a `VITE_` variable or a client
-  bundle.
+- Keep `.env` and mounted secrets private. API clients send the token as a
+  bearer header; do not embed it in browser code or a client bundle.
 - Allow private outbound targets only through an explicit target hostname or
   CIDR allowlist. DNS resolution and each redirect hop still pass target policy.
 - Back up PostgreSQL and test restore before an upgrade. Sentinel does not

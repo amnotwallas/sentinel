@@ -12,13 +12,12 @@ Use existing CI as the required final gate; local wrappers are convenient subset
 | Change | Local gate |
 | --- | --- |
 | Backend | Focused behavior tests, then `make check-backend` |
-| Frontend | Focused Vitest tests, then `make check-frontend` |
-| API/client | `make check-contract` plus backend/frontend gates |
+| API | `make check-contract` plus backend gates |
 | Persistence/concurrency | Dedicated PostgreSQL database, full pytest and migration SQL/up/down/drift recipe |
 | Infra/runtime/milestone | `make check-compose-config` and task-owned full Compose recipe |
 | Checker | `make check-tooling` and injected drift/missing-input verification |
 
-`make setup` installs locks. `make check-fast` runs non-DB backend, frontend,
+`make setup` installs locks. `make check-fast` runs non-DB backend,
 contract and tooling checks. It does not run PostgreSQL, migrations or containers.
 `make check-contract` compares temporary generation against candidate artifacts;
 it does not overwrite or fix drift. Regeneration is a separate coordinator-owned
@@ -38,6 +37,6 @@ before changing expectations or disabling checks.
 
 Evidence: candidate/base identity, exact commands/exit results and test counts,
 database/runtime isolation, migration/head/SQL, drift and skipped gates with
-reasons. After an authorized push, record the exact SHA/run URL and backend,
-frontend and Compose job results. Changed candidate contents require affected
+reasons. After an authorized push, record the exact SHA/run URL and backend
+and Compose job results. Changed candidate contents require affected
 checks again; historical M1 success is not current verification.

@@ -54,7 +54,6 @@ architecture changes require an ADR before implementation.
 
 - `backend/`: Python 3.12 FastAPI API, worker, domain modules, migrations, and
   backend tests.
-- `frontend/`: React, TypeScript, and Vite application and tests.
 - `infra/`: Docker Compose and local configuration for PostgreSQL and Tempo.
 - `docs/`: product scope, architecture, ADRs, operations, and roadmap.
 - `.github/workflows/`: continuous integration.
@@ -99,7 +98,7 @@ public application services.
 - Potentially non-idempotent ambiguous attempts end as `indeterminate`; they
   require operator review and are not silently retried.
 - Queue retry counters, HTTP attempt counters, and trace-correlation retries are
-  separate concepts and must remain separate in code, schemas, metrics, and UI.
+  separate concepts and must remain separate in code, schemas, metrics, and API output.
 
 ## Regression invariants
 
@@ -164,18 +163,6 @@ public application services.
 - Format and lint with Ruff and type-check with mypy in strict mode. Do not
   suppress a check without a local explanation.
 
-## TypeScript conventions
-
-- Enable TypeScript strict mode; do not use `any` to bypass an API mismatch.
-- Generate or derive API client types from the versioned OpenAPI document.
-- Organize UI code by feature (`catalog`, `executions`, `baselines`, `traces`),
-  with shared primitives under `src/shared`.
-- Keep server state in a query/cache layer and local presentation state in
-  components. Do not duplicate backend state machines in ad hoc strings.
-- Meet keyboard-navigation, focus, semantic HTML, and contrast requirements.
-- Format with Prettier, lint with ESLint, and test behavior with Vitest and React
-  Testing Library.
-
 ## Database and migrations
 
 - Every schema change requires an Alembic migration and a downgrade unless the
@@ -211,7 +198,7 @@ Required test layers:
 - API contract tests for OpenAPI schemas, problem responses, and idempotency keys.
 - Tempo/OpenTelemetry integration tests for propagation and missing, delayed,
   partial, and multiple traces.
-- Frontend component tests and a minimal Docker Compose end-to-end smoke test.
+- A minimal Docker Compose end-to-end smoke test.
 
 Time, UUID generation, DNS resolution, HTTP transport, and telemetry lookup must
 be injectable in tests. Do not use sleeps to test leases or delayed ingestion.
