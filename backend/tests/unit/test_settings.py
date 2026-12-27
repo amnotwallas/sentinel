@@ -118,3 +118,19 @@ def test_tempo_trace_url_template_is_optional_and_exactly_one_placeholder() -> N
         ).tempo_trace_url_template
         == "https://grafana.example.test/traces/{trace_id}"
     )
+
+
+def test_target_ports_default_to_http_and_https() -> None:
+    assert Settings().target_allowed_ports == [80, 443]
+
+
+def test_target_ports_are_read_as_a_json_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SENTINEL_TARGET_ALLOWED_PORTS", "[3000,8080]")
+    assert Settings().target_allowed_ports == [3000, 8080]
+
+
+@pytest.mark.parametrize("value", ["[]", "[0]", "[65536]", "3000"])
+def test_invalid_target_ports_stop_startup(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv("SENTINEL_TARGET_ALLOWED_PORTS", value)
+    with pytest.raises(ValidationError):
+        Settings()

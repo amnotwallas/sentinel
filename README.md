@@ -61,8 +61,8 @@ Sentinel is under active MVP development. The current `main` branch includes:
 Sentinel is API-first: the web UI is deferred by
 [ADR 0012](docs/architecture/ADRs/0012-api-first-defer-web-ui.md). Milestones 1–5 are
 complete, and the remaining MVP work is API improvement and release hardening.
-The worker currently accepts only target ports 80 and 443. See the
-[roadmap](docs/ROADMAP.md).
+The worker calls target ports 80 and 443 unless `SENTINEL_TARGET_ALLOWED_PORTS`
+lists others. See the [roadmap](docs/ROADMAP.md).
 
 ## How it works
 

@@ -347,8 +347,8 @@ its toolchain, and its CI job were removed. The
 record. Reintroducing a UI requires a new ADR.
 
 The current focus is improving the API. Its scope still needs an approved
-contract. The first known gap is that the worker accepts only target ports 80 and
-443, because no setting supplies the deployment target policy.
+contract. The first gap, a worker limited to target ports 80 and 443, is closed by
+`SENTINEL_TARGET_ALLOWED_PORTS`.
 
 ## Milestone 7: Retention, hardening, and release candidate
 

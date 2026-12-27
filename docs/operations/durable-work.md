@@ -160,6 +160,15 @@ independent and defaults to 7 days in the example configuration.
   bearer header; do not embed it in browser code or a client bundle.
 - Allow private outbound targets only through an explicit target hostname or
   CIDR allowlist. DNS resolution and each redirect hop still pass target policy.
+- Set `SENTINEL_TARGET_ALLOWED_PORTS` to the JSON list of target ports the worker
+  may call, for example `[80,443,3000]`. The default is `[80,443]`. An environment
+  can narrow this list but never widen it, and an invalid or empty list stops
+  startup. Restart the API and worker after a change. A permitted port does not
+  permit a private address: that still needs the environment allowlist.
+- Inside Compose, `localhost` is the worker container. To test an API running on
+  the host, use `http://host.docker.internal:<port>` and add
+  `host.docker.internal` to the environment's `allowed_hostnames`. Linux also needs
+  `extra_hosts: ["host.docker.internal:host-gateway"]` on the worker service.
 - Back up PostgreSQL and test restore before an upgrade. Sentinel does not
   encrypt or back up the database. The API and worker do not run migrations;
   apply them explicitly after reviewing release notes:

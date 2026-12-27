@@ -598,7 +598,9 @@ entire body is omitted from persistence and marked `redaction_unavailable`.
 
 The HTTP adapter resolves and validates every destination and redirect hop. It
 blocks dangerous address classes by default and allows explicit operator
-hostname/CIDR exceptions for intentional local testing. The connection must be
+hostname/CIDR exceptions for intentional local testing. Target ports are limited
+to `SENTINEL_TARGET_ALLOWED_PORTS` (80 and 443 by default); an environment can
+only narrow that list. The connection must be
 made to a selected validated address without a second hostname resolution. HTTP
 authority, TLS SNI, and certificate hostname verification retain the canonical
 original hostname. DNS occurs only after the durable `dispatching` checkpoint.

@@ -3,7 +3,7 @@ import ssl
 from ipaddress import ip_address
 from pathlib import Path
 from re import fullmatch
-from typing import Self
+from typing import Annotated, Self
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     tempo_url: str = "http://127.0.0.1:3200"
     tempo_trace_url_template: str | None = None
     otlp_endpoint: str | None = None
+    target_allowed_ports: list[Annotated[int, Field(ge=1, le=65535)]] = Field(
+        default=[80, 443], min_length=1
+    )
     target_ca_bundle: str | None = Field(default=None, repr=False)
 
     @field_validator("cors_allowed_origins")
