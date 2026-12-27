@@ -14,8 +14,8 @@ from sentinel.execution.creation import (
     ExecutionCreateCommand,
     ExecutionIdempotencyConflict,
     ExecutionResourceNotFound,
-    PostgresExecutionService,
 )
+from sentinel.persistence.executions import PostgresExecutionService
 from sentinel.persistence.models import (
     EnvironmentRevisionRow,
     EnvironmentRow,

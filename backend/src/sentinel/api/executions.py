@@ -32,8 +32,8 @@ from sentinel.execution.creation import (
     ExecutionInfrastructureError,
     ExecutionRecord,
     ExecutionResourceNotFound,
+    ExecutionService,
     ExecutionValidationError,
-    PostgresExecutionService,
 )
 from sentinel.regression.policy import canonical_json
 from sentinel.regression.read_models import ComparisonRead, EvaluationRead, PromotionRead
@@ -981,7 +981,7 @@ def _validate_idempotency(value: str | None) -> str | None:
     return value
 
 
-def execution_router(service: PostgresExecutionService) -> APIRouter:
+def execution_router(service: ExecutionService) -> APIRouter:
     router = APIRouter(prefix="/api/v1/executions", tags=["executions"])
 
     @router.post(
@@ -1124,7 +1124,7 @@ def execution_router(service: PostgresExecutionService) -> APIRouter:
 
 
 def attempt_router(
-    service: PostgresExecutionService, *, tempo_trace_url_template: str | None = None
+    service: ExecutionService, *, tempo_trace_url_template: str | None = None
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/attempts", tags=["attempts"])
 

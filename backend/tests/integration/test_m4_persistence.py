@@ -14,7 +14,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DatabaseError, IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from sentinel.execution.creation import ExecutionCreateCommand, PostgresExecutionService
+from sentinel.execution.creation import ExecutionCreateCommand
+from sentinel.persistence.executions import PostgresExecutionService
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineComparisonRow,

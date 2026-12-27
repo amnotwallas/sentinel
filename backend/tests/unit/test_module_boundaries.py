@@ -7,7 +7,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "src/sentinel"
 FORBIDDEN = ("fastapi", "sqlalchemy", "sentinel.api", "sentinel.persistence", "sentinel.worker")
 
 
-@pytest.mark.parametrize("package", ["catalog", "regression", "security", "telemetry"])
+@pytest.mark.parametrize("package", ["catalog", "execution", "regression", "security", "telemetry"])
 def test_domain_package_does_not_import_outer_layers(package: str) -> None:
     violations = []
     for path in sorted((SOURCE / package).rglob("*.py")):

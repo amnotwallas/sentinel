@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.catalog.definitions import DefinitionValidationError
 from sentinel.execution.attempts import ResponseArtifact
-from sentinel.execution.creation import ExecutionCreateCommand, PostgresExecutionService
+from sentinel.execution.creation import ExecutionCreateCommand
 from sentinel.execution.domain import (
     DispatchCertainty,
     LeaseLost,
@@ -29,6 +29,7 @@ from sentinel.execution.domain import (
 from sentinel.execution.orchestration import ExecutionOrchestrator
 from sentinel.execution.ports import CancellationSignal, TransportResult
 from sentinel.execution.preparation import PreparedRequest
+from sentinel.persistence.executions import PostgresExecutionService
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineComparisonRow,

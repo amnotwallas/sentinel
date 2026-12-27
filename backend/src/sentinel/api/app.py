@@ -30,9 +30,10 @@ from sentinel.catalog.projects import ProjectService
 from sentinel.catalog.suites import SuiteService
 from sentinel.catalog.test_cases import TestCaseService
 from sentinel.config import Settings
-from sentinel.execution.creation import PostgresExecutionService
+from sentinel.execution.creation import ExecutionService
 from sentinel.persistence.catalog.unit_of_work import PostgresCatalogUnitOfWork
 from sentinel.persistence.database import create_database
+from sentinel.persistence.executions import PostgresExecutionService
 from sentinel.persistence.readiness import database_is_current
 from sentinel.persistence.regression import PostgresBaselineUnitOfWork
 from sentinel.regression.baselines import BaselineService
@@ -285,7 +286,7 @@ def create_app(
     environment_service: EnvironmentService | None = None,
     test_case_service: TestCaseService | None = None,
     suite_service: SuiteService | None = None,
-    execution_service: PostgresExecutionService | None = None,
+    execution_service: ExecutionService | None = None,
     baseline_service: BaselineService | None = None,
 ) -> FastAPI:
     settings = settings or Settings()

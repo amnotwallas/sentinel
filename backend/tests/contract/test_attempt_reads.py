@@ -10,7 +10,7 @@ from sentinel.api.app import create_app
 from sentinel.api.executions import _attempt_detail
 from sentinel.config import Settings
 from sentinel.execution.attempts import AttemptRecord, TraceReferenceRecord
-from sentinel.execution.creation import AttemptReadRecord, PostgresExecutionService
+from sentinel.execution.creation import AttemptReadRecord, ExecutionService
 from sentinel.execution.domain import (
     AttemptState,
     DispatchCertainty,
@@ -112,7 +112,7 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
         Settings(otlp_endpoint=None),
         database_probe=lambda: _ready(),
         tempo_probe=lambda: _not_ready(),
-        execution_service=cast(PostgresExecutionService, MemoryAttemptService()),
+        execution_service=cast(ExecutionService, MemoryAttemptService()),
     )
     async with (
         app.router.lifespan_context(app),

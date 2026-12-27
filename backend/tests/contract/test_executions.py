@@ -14,7 +14,7 @@ from sentinel.execution.creation import (
     ExecutionItemRecord,
     ExecutionPageRecord,
     ExecutionRecord,
-    PostgresExecutionService,
+    ExecutionService,
 )
 
 NOW = datetime(2030, 1, 1, 12, 30, tzinfo=UTC)
@@ -85,7 +85,7 @@ async def client() -> AsyncIterator[tuple[httpx.AsyncClient, MemoryExecutionServ
         Settings(otlp_endpoint=None),
         database_probe=lambda: _ready(),
         tempo_probe=lambda: _not_ready(),
-        execution_service=cast(PostgresExecutionService, service),
+        execution_service=cast(ExecutionService, service),
     )
     async with (
         app.router.lifespan_context(app),
