@@ -7,6 +7,8 @@ from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
+from sentinel.execution.domain import Lease
+
 
 class TraceLookupStatus(StrEnum):
     AVAILABLE = "available"
@@ -82,6 +84,40 @@ class TraceLookupPort(Protocol):
         end_at: datetime,
         limit: int,
     ) -> tuple[LinkedTrace, ...]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CorrelationSnapshot:
+    attempt_id: UUID
+    dispatch_at: datetime
+    trace_id: str
+    expected_span_id: str
+    deadline_at: datetime
+    first_checked_at: datetime | None
+    lookup_attempt_count: int
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class CorrelationUpdate:
+    terminal: bool
+    status: str
+    lookup_attempt_count: int
+
+
+class CorrelationStore(Protocol):
+    """Fenced persistence for one leased correlation job."""
+
+    def correlation_snapshot(self, lease: Lease) -> CorrelationSnapshot: ...
+
+    def record_trace_lookup(
+        self,
+        lease: Lease,
+        result: TraceLookup,
+        linked_traces: tuple[LinkedTrace, ...] = (),
+    ) -> CorrelationUpdate: ...
+
+    def finalize_correlation(self, lease: Lease) -> CorrelationUpdate: ...
 
 
 Clock = Callable[[], datetime]

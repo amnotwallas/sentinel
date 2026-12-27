@@ -13,6 +13,13 @@ _HEADER = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
 _POINTER = re.compile(r"^(?:/(?:[^~]|~[01])*)*$")
 
 
+def reason_is_valid(reason: str | None) -> bool:
+    return reason is None or (
+        1 <= len(reason.encode("utf-8")) <= 500
+        and not any(ord(character) < 0x20 or ord(character) == 0x7F for character in reason)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ValidatedRegressionPolicy:
     assertions: list[dict[str, object]]
