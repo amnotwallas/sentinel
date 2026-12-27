@@ -741,6 +741,7 @@ def test_truncated_response_keeps_limit_outcome(
         "response_received",
         "response_limit_exceeded",
     )
+    assert attempt.request_fingerprint == "a" * 64
     assert artifact.truncated is True
 
 
