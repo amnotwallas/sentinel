@@ -29,7 +29,6 @@ from sentinel.execution.domain import (
 from sentinel.execution.orchestration import ExecutionOrchestrator
 from sentinel.execution.ports import CancellationSignal, TransportResult
 from sentinel.execution.preparation import PreparedRequest
-from sentinel.persistence.attempts import PostgresAttemptStore
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineComparisonRow,
@@ -55,6 +54,7 @@ from sentinel.security.definition_policy import validate_test_definition
 from sentinel.security.secrets import EnvironmentSecretResolver
 from sentinel.telemetry.execution import OpenTelemetryTraceLifecycle
 from tests.conftest import Clock
+from tests.integration.attempt_rows import finish_attempt
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
@@ -695,6 +695,54 @@ def test_orchestration_loads_exact_pinned_revisions_not_active_replacements(
     assert item is not None and item.test_case_revision_id == CASE_ONE_REVISION_ID
 
 
+def test_truncated_response_keeps_limit_outcome(
+    engine: Engine, seeded_orchestration_catalog: None
+) -> None:
+    _, jobs = create_execution(engine)
+    lease = jobs.claim(uuid4(), 60)
+    assert lease is not None
+    store = PostgresOrchestrationStore(
+        sessionmaker(engine, expire_on_commit=False), clock=lambda: NOW
+    )
+    work = store.acquire_next(lease, attempt_id=uuid4())
+    assert work is not None
+    store.checkpoint_dispatch(
+        work.attempt.id,
+        lease,
+        fingerprint="a" * 64,
+        trace_id="b" * 32,
+        span_id="c" * 16,
+    )
+    store.record_response(
+        work.attempt.id,
+        lease,
+        ResponseArtifact(
+            work.attempt.id,
+            200,
+            {},
+            "text",
+            "bounded",
+            7,
+            True,
+            False,
+            NOW,
+            NOW + timedelta(days=7),
+        ),
+        outcome=TransportOutcome.RESPONSE_LIMIT_EXCEEDED,
+    )
+
+    with Session(engine) as session:
+        attempt = session.get(TestAttemptRow, work.attempt.id)
+        artifact = session.get(ResponseArtifactRow, work.attempt.id)
+    assert attempt is not None and artifact is not None
+    assert (attempt.state, attempt.dispatch_certainty, attempt.transport_outcome) == (
+        "response_received",
+        "response_received",
+        "response_limit_exceeded",
+    )
+    assert artifact.truncated is True
+
+
 def test_response_checkpoint_recovery_never_redispatches(
     engine: Engine, seeded_orchestration_catalog: None, clock: Clock
 ) -> None:
@@ -708,15 +756,14 @@ def test_response_checkpoint_recovery_never_redispatches(
     orchestration = PostgresOrchestrationStore(factory, clock=clock)
     work = orchestration.acquire_next(first_lease, attempt_id=uuid4())
     assert work is not None
-    attempts = PostgresAttemptStore(factory, clock=clock)
-    attempts.checkpoint_dispatch(
+    orchestration.checkpoint_dispatch(
         work.attempt.id,
         first_lease,
         fingerprint="a" * 64,
         trace_id="b" * 32,
         span_id="c" * 16,
     )
-    attempts.record_response(
+    orchestration.record_response(
         work.attempt.id,
         first_lease,
         ResponseArtifact(
@@ -767,15 +814,14 @@ def test_delivery_exhaustion_fails_pending_v1_evaluation_atomically(
     orchestration = PostgresOrchestrationStore(factory, clock=clock)
     work = orchestration.acquire_next(first_lease, attempt_id=uuid4())
     assert work is not None
-    attempts = PostgresAttemptStore(factory, clock=clock)
-    attempts.checkpoint_dispatch(
+    orchestration.checkpoint_dispatch(
         work.attempt.id,
         first_lease,
         fingerprint="a" * 64,
         trace_id="b" * 32,
         span_id="c" * 16,
     )
-    attempts.record_response(
+    orchestration.record_response(
         work.attempt.id,
         first_lease,
         ResponseArtifact(
@@ -855,20 +901,19 @@ def test_transport_failure_checkpoint_recovery_never_redispatches(
     orchestration = PostgresOrchestrationStore(factory, clock=clock)
     work = orchestration.acquire_next(first_lease, attempt_id=uuid4())
     assert work is not None
-    attempts = PostgresAttemptStore(factory, clock=clock)
-    attempts.checkpoint_dispatch(
+    orchestration.checkpoint_dispatch(
         work.attempt.id,
         first_lease,
         fingerprint="a" * 64,
         trace_id="b" * 32,
         span_id="c" * 16,
     )
-    attempts.record_transport_failure(
+    finish_attempt(
+        factory,
         work.attempt.id,
-        first_lease,
+        now=clock(),
         outcome=TransportOutcome.DNS_FAILURE,
         certainty=DispatchCertainty.NOT_SENT,
-        not_sent_proof="dns_failure",
     )
     clock.advance(60)
     recovered = jobs.claim(uuid4(), 60)
@@ -1478,12 +1523,12 @@ def test_mutating_checkpoint_rejects_terminal_execution_without_any_overwrite(
             span_id="c" * 16,
         )
     if checkpoint == "recovery":
-        PostgresAttemptStore(factory, clock=lambda: NOW).record_transport_failure(
+        finish_attempt(
+            factory,
             work.attempt.id,
-            lease,
+            now=NOW,
             outcome=TransportOutcome.DNS_FAILURE,
             certainty=DispatchCertainty.NOT_SENT,
-            not_sent_proof="dns_failure",
         )
     with factory.begin() as session:
         session.execute(
@@ -1605,12 +1650,12 @@ def test_every_checkpoint_rejects_invalid_fence_without_any_overwrite(
             span_id="c" * 16,
         )
     if checkpoint == "recovery":
-        PostgresAttemptStore(factory, clock=clock).record_transport_failure(
+        finish_attempt(
+            factory,
             work.attempt.id,
-            lease,
+            now=clock(),
             outcome=TransportOutcome.DNS_FAILURE,
             certainty=DispatchCertainty.NOT_SENT,
-            not_sent_proof="dns_failure",
         )
 
     invalid = lease

@@ -84,15 +84,4 @@ class TraceLookupPort(Protocol):
     ) -> tuple[LinkedTrace, ...]: ...
 
 
-class LinkedTraceSearchPort(Protocol):
-    def search_attempt(
-        self,
-        attempt_id: UUID,
-        *,
-        start_at: datetime,
-        end_at: datetime,
-        limit: int,
-    ) -> tuple[LinkedTrace, ...]: ...
-
-
 Clock = Callable[[], datetime]

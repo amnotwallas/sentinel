@@ -27,7 +27,12 @@ from sentinel.execution.domain import (
     TransportOutcome,
 )
 from sentinel.execution.ports import PinnedAttempt
-from sentinel.persistence.attempts import AttemptConflict, AttemptNotFound, PostgresAttemptStore
+from sentinel.persistence.attempts import (
+    AttemptConflict,
+    AttemptNotFound,
+    attempt_record,
+    set_dispatch,
+)
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineRow,
@@ -187,7 +192,7 @@ class PostgresOrchestrationStore:
 
     @staticmethod
     def _attempt(row: TestAttemptRow) -> AttemptRecord:
-        return PostgresAttemptStore._record(row)
+        return attempt_record(row)
 
     def acquire_next(self, lease: Lease, *, attempt_id: UUID) -> PinnedAttempt | None:
         with self._transaction() as session:
@@ -346,7 +351,7 @@ class PostgresOrchestrationStore:
             item, row = self._lock_attempt(session, items, attempt_id)
             if item.status != "running":
                 raise OrchestrationConflict("item is not running")
-            PostgresAttemptStore._set_dispatch(
+            set_dispatch(
                 row,
                 fingerprint=fingerprint,
                 trace_id=trace_id,

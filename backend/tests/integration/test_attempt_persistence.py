@@ -16,7 +16,6 @@ from sentinel.execution.domain import (
     LeaseLost,
     TransportOutcome,
 )
-from sentinel.persistence.attempts import AttemptConflict, PostgresAttemptStore
 from sentinel.persistence.models import (
     EnvironmentRevisionRow,
     EnvironmentRow,
@@ -31,6 +30,7 @@ from sentinel.persistence.models import (
 )
 from sentinel.persistence.queue import PostgresJobStore
 from sentinel.persistence.trace_references import TraceReferenceRepository
+from tests.integration.attempt_rows import dispatch_attempt, finish_attempt, prepare_attempt
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2030, 1, 1, tzinfo=UTC)
@@ -137,83 +137,6 @@ def _execution_with_job(factory: sessionmaker[Session]) -> tuple[UUID, UUID]:
     return item_id, job_id
 
 
-def test_attempt_checkpoint_and_redacted_response_are_fenced(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    assert attempt.dispatch_certainty == DispatchCertainty.NOT_STARTED
-    attempt = store.checkpoint_dispatch(
-        attempt.id, lease, fingerprint="a" * 64, trace_id="b" * 32, span_id="c" * 16
-    )
-    assert attempt.dispatch_certainty == DispatchCertainty.POSSIBLY_SENT
-    completed = store.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
-            200,
-            {"authorization": "[REDACTED]"},
-            "json",
-            {"value": "[REDACTED]"},
-            24,
-            False,
-            False,
-            NOW,
-            NOW + timedelta(days=7),
-        ),
-        outcome=TransportOutcome.RESPONSE_RECEIVED,
-    )
-    assert completed.state.value == "response_received"
-    with Session(engine) as session:
-        row = session.scalar(select(TestAttemptRow).where(TestAttemptRow.id == attempt.id))
-        assert row is not None and row.request_fingerprint == "a" * 64
-
-
-def test_bounded_final_capture_preserves_response_limit_outcome(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-
-    completed = store.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
-            200,
-            {},
-            "text",
-            "bounded",
-            7,
-            True,
-            False,
-            NOW,
-            NOW + timedelta(days=7),
-        ),
-        outcome=TransportOutcome.RESPONSE_LIMIT_EXCEEDED,
-    )
-
-    assert completed.state.value == "response_received"
-    assert completed.dispatch_certainty == DispatchCertainty.RESPONSE_RECEIVED
-    assert completed.transport_outcome == TransportOutcome.RESPONSE_LIMIT_EXCEEDED
-
-
 @pytest.mark.parametrize(
     ("outcome", "stored_truncated", "invalid_truncated"),
     [
@@ -232,20 +155,16 @@ def test_database_rejects_response_outcome_artifact_mismatch(
     item_id, _ = _execution_with_job(factory)
     lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
     assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    store.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=NOW,
+        outcome=outcome,
+        certainty=DispatchCertainty.RESPONSE_RECEIVED,
+        artifact=ResponseArtifact(
+            attempt_id,
             200,
             {},
             "text",
@@ -256,14 +175,13 @@ def test_database_rejects_response_outcome_artifact_mismatch(
             NOW,
             NOW + timedelta(days=7),
         ),
-        outcome=outcome,
     )
 
     with pytest.raises(DatabaseError):
         with engine.begin() as connection:
             connection.execute(
                 text("UPDATE response_artifacts SET truncated = :truncated WHERE attempt_id = :id"),
-                {"id": attempt.id, "truncated": invalid_truncated},
+                {"id": attempt_id, "truncated": invalid_truncated},
             )
 
 
@@ -293,20 +211,16 @@ def test_database_rejects_attempt_outcome_artifact_mismatch(
     item_id, _ = _execution_with_job(factory)
     lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
     assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    store.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=NOW,
+        outcome=stored_outcome,
+        certainty=DispatchCertainty.RESPONSE_RECEIVED,
+        artifact=ResponseArtifact(
+            attempt_id,
             200,
             {},
             "text",
@@ -317,14 +231,13 @@ def test_database_rejects_attempt_outcome_artifact_mismatch(
             NOW,
             NOW + timedelta(days=7),
         ),
-        outcome=stored_outcome,
     )
 
     with pytest.raises(DatabaseError):
         with engine.begin() as connection:
             connection.execute(
                 text("UPDATE test_attempts SET transport_outcome = :outcome WHERE id = :id"),
-                {"id": attempt.id, "outcome": invalid_outcome},
+                {"id": attempt_id, "outcome": invalid_outcome},
             )
 
 
@@ -340,20 +253,16 @@ def test_response_outcome_migration_downgrade_preserves_compatible_evidence(
     item_id, _ = _execution_with_job(factory)
     lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
     assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    store.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=NOW,
+        outcome=TransportOutcome.RESPONSE_LIMIT_EXCEEDED,
+        certainty=DispatchCertainty.RESPONSE_RECEIVED,
+        artifact=ResponseArtifact(
+            attempt_id,
             200,
             {},
             "text",
@@ -364,7 +273,6 @@ def test_response_outcome_migration_downgrade_preserves_compatible_evidence(
             NOW,
             NOW + timedelta(days=7),
         ),
-        outcome=TransportOutcome.RESPONSE_LIMIT_EXCEEDED,
     )
 
     try:
@@ -373,7 +281,7 @@ def test_response_outcome_migration_downgrade_preserves_compatible_evidence(
             assert (
                 connection.scalar(
                     text("SELECT transport_outcome FROM test_attempts WHERE id = :id"),
-                    {"id": attempt.id},
+                    {"id": attempt_id},
                 )
                 == TransportOutcome.RESPONSE_RECEIVED
             )
@@ -382,14 +290,14 @@ def test_response_outcome_migration_downgrade_preserves_compatible_evidence(
                     "SELECT count(*), bool_and(truncated) FROM response_artifacts "
                     "WHERE attempt_id = :id"
                 ),
-                {"id": attempt.id},
+                {"id": attempt_id},
             ).one() == (1, True)
         upgrade(config, "head")
         with engine.connect() as connection:
             assert (
                 connection.scalar(
                     text("SELECT transport_outcome FROM test_attempts WHERE id = :id"),
-                    {"id": attempt.id},
+                    {"id": attempt_id},
                 )
                 == TransportOutcome.RESPONSE_LIMIT_EXCEEDED
             )
@@ -398,7 +306,7 @@ def test_response_outcome_migration_downgrade_preserves_compatible_evidence(
                     "SELECT count(*), bool_and(truncated) FROM response_artifacts "
                     "WHERE attempt_id = :id"
                 ),
-                {"id": attempt.id},
+                {"id": attempt_id},
             ).one() == (1, True)
     finally:
         upgrade(config, "head")
@@ -416,16 +324,15 @@ def test_migration_grandfathers_legacy_limit_failure_but_rejects_new_writes(
     item_id, _ = _execution_with_job(factory)
     lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
     assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    legacy = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    candidate = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    for attempt in (legacy, candidate):
-        store.checkpoint_dispatch(
-            attempt.id,
-            lease,
-            fingerprint="a" * 64,
-            trace_id=("b" if attempt.id == legacy.id else "d") * 32,
-            span_id=("c" if attempt.id == legacy.id else "e") * 16,
+    legacy_id = prepare_attempt(factory, item_id, now=NOW)
+    candidate_id = prepare_attempt(factory, item_id, now=NOW)
+    for attempt_id in (legacy_id, candidate_id):
+        dispatch_attempt(
+            factory,
+            attempt_id,
+            now=NOW,
+            trace_id=("b" if attempt_id == legacy_id else "d") * 32,
+            span_id=("c" if attempt_id == legacy_id else "e") * 16,
         )
 
     try:
@@ -437,7 +344,7 @@ def test_migration_grandfathers_legacy_limit_failure_but_rejects_new_writes(
                     "transport_outcome = 'response_limit_exceeded', finished_at = :now, "
                     "duration_ms = 0 WHERE id = :id"
                 ),
-                {"id": legacy.id, "now": NOW},
+                {"id": legacy_id, "now": NOW},
             )
         upgrade(config, "head")
 
@@ -447,7 +354,7 @@ def test_migration_grandfathers_legacy_limit_failure_but_rejects_new_writes(
                     "SELECT state, dispatch_certainty, transport_outcome "
                     "FROM test_attempts WHERE id = :id"
                 ),
-                {"id": legacy.id},
+                {"id": legacy_id},
             ).one() == (
                 "transport_failed",
                 "possibly_sent",
@@ -461,28 +368,10 @@ def test_migration_grandfathers_legacy_limit_failure_but_rejects_new_writes(
                         "transport_outcome = 'response_limit_exceeded', finished_at = :now, "
                         "duration_ms = 0 WHERE id = :id"
                     ),
-                    {"id": candidate.id, "now": NOW},
+                    {"id": candidate_id, "now": NOW},
                 )
     finally:
         upgrade(config, "head")
-
-
-def test_expired_lease_cannot_commit_attempt_outcome(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW + timedelta(seconds=61))
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    with pytest.raises(LeaseLost):
-        store.checkpoint_dispatch(
-            attempt.id, lease, fingerprint="a" * 64, trace_id="b" * 32, span_id="c" * 16
-        )
-    with Session(engine) as session:
-        row = session.get(TestAttemptRow, attempt.id)
-        assert row is not None and row.state == "prepared"
 
 
 def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
@@ -493,16 +382,16 @@ def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
     queue = PostgresJobStore(factory, clock=lambda: NOW)
     lease = queue.claim(uuid4(), 60)
     assert lease is not None
-    attempts = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        attempt.id, lease, fingerprint="a" * 64, trace_id="b" * 32, span_id="c" * 16
-    )
-    attempts.record_response(
-        attempt.id,
-        lease,
-        ResponseArtifact(
-            attempt.id,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=NOW,
+        outcome=TransportOutcome.RESPONSE_RECEIVED,
+        certainty=DispatchCertainty.RESPONSE_RECEIVED,
+        artifact=ResponseArtifact(
+            attempt_id,
             200,
             {},
             "text",
@@ -513,11 +402,10 @@ def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
             NOW,
             NOW + timedelta(days=1),
         ),
-        outcome=TransportOutcome.RESPONSE_RECEIVED,
     )
     with Session(engine) as session:
         reference = session.scalar(
-            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == attempt.id)
+            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == attempt_id)
         )
         assert reference is not None and reference.relation == "primary"
         assert (
@@ -542,11 +430,11 @@ def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
     # Repeating the terminal checkpoint is idempotent.
     with factory.begin() as session:
         reference = session.scalar(
-            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == attempt.id)
+            select(TraceReferenceRow).where(TraceReferenceRow.attempt_id == attempt_id)
         )
         assert reference is not None
         primary_id = reference.id
-        persisted_attempt = session.get(TestAttemptRow, attempt.id)
+        persisted_attempt = session.get(TestAttemptRow, attempt_id)
         assert persisted_attempt is not None
         TraceReferenceRepository.finalize_primary(
             session,
@@ -563,20 +451,20 @@ def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
         )
 
     # A rolled-back terminal checkpoint leaves no durable correlation job.
-    second = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        second.id, lease, fingerprint="d" * 64, trace_id="e" * 32, span_id="f" * 16
+    second_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(
+        factory, second_id, now=NOW, fingerprint="d" * 64, trace_id="e" * 32, span_id="f" * 16
     )
     with pytest.raises(RuntimeError):
         with factory.begin() as session:
             reference = session.scalar(
                 select(TraceReferenceRow)
-                .where(TraceReferenceRow.attempt_id == second.id)
+                .where(TraceReferenceRow.attempt_id == second_id)
                 .with_for_update()
             )
             assert reference is not None
-            second_id = reference.id
-            persisted_attempt = session.get(TestAttemptRow, second.id)
+            second_reference_id = reference.id
+            persisted_attempt = session.get(TestAttemptRow, second_id)
             assert persisted_attempt is not None
             TraceReferenceRepository.finalize_primary(
                 session,
@@ -588,7 +476,9 @@ def test_m5_primary_reference_and_correlation_job_are_atomic_and_idempotent(
     with Session(engine) as session:
         assert (
             session.scalar(
-                select(func.count(JobRow.id)).where(JobRow.trace_reference_id == second_id)
+                select(func.count(JobRow.id)).where(
+                    JobRow.trace_reference_id == second_reference_id
+                )
             )
             == 0
         )
@@ -602,11 +492,8 @@ def test_m5_scoped_reference_and_evidence_constraints_reject_cross_project_and_r
     queue = PostgresJobStore(factory, clock=lambda: NOW)
     lease = queue.claim(uuid4(), 60)
     assert lease is not None
-    attempts = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        attempt.id, lease, fingerprint="a" * 64, trace_id="b" * 32, span_id="c" * 16
-    )
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
     with Session(engine) as session:
         item = session.get(ExecutionItemRow, item_id)
         assert item is not None
@@ -615,7 +502,7 @@ def test_m5_scoped_reference_and_evidence_constraints_reject_cross_project_and_r
                 session.add(
                     TraceReferenceRow(
                         id=uuid4(),
-                        attempt_id=attempt.id,
+                        attempt_id=attempt_id,
                         execution_item_id=item.id,
                         execution_id=lease.subject_id,
                         project_id=uuid4(),
@@ -636,7 +523,7 @@ def test_m5_scoped_reference_and_evidence_constraints_reject_cross_project_and_r
                 session.add(
                     TraceReferenceRow(
                         id=uuid4(),
-                        attempt_id=attempt.id,
+                        attempt_id=attempt_id,
                         execution_item_id=item.id,
                         execution_id=lease.subject_id,
                         project_id=item.project_id,
@@ -665,20 +552,18 @@ def test_m5_migration_round_trip_preserves_legacy_attempt_without_backfill(
     config = Config(str(Path(__file__).parents[2] / "alembic.ini"))
     factory = sessionmaker(engine, expire_on_commit=False)
     item_id, _ = _execution_with_job(factory)
-    legacy = PostgresAttemptStore(factory, clock=lambda: NOW).create_prepared(
-        item_id, attempt_id=uuid4(), now=NOW
-    )
+    legacy_id = prepare_attempt(factory, item_id, now=NOW)
     try:
         downgrade(config, "0010")
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT to_regclass('trace_references')")) is None
         upgrade(config, "head")
         with Session(engine) as session:
-            assert session.get(TestAttemptRow, legacy.id) is not None
+            assert session.get(TestAttemptRow, legacy_id) is not None
             assert (
                 session.scalar(
                     select(func.count(TraceReferenceRow.id)).where(
-                        TraceReferenceRow.attempt_id == legacy.id
+                        TraceReferenceRow.attempt_id == legacy_id
                     )
                 )
                 == 0
@@ -696,14 +581,12 @@ def test_m5_correlation_recovery_fences_stale_delivery_without_replay(
     queue = PostgresJobStore(factory, clock=lambda: clock[0])
     lease = queue.claim(uuid4(), 60)
     assert lease is not None
-    attempts = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = attempts.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    attempts.checkpoint_dispatch(
-        attempt.id, lease, fingerprint="a" * 64, trace_id="b" * 32, span_id="c" * 16
-    )
-    attempts.record_transport_failure(
-        attempt.id,
-        lease,
+    attempt_id = prepare_attempt(factory, item_id, now=NOW)
+    dispatch_attempt(factory, attempt_id, now=NOW)
+    finish_attempt(
+        factory,
+        attempt_id,
+        now=NOW,
         outcome=TransportOutcome.TOTAL_TIMEOUT,
         certainty=DispatchCertainty.POSSIBLY_SENT,
     )
@@ -717,137 +600,3 @@ def test_m5_correlation_recovery_fences_stale_delivery_without_replay(
     with Session(engine) as session:
         execution = session.get(ExecutionRow, lease.subject_id)
         assert execution is not None and execution.status == "queued"
-
-
-def test_not_sent_requires_positive_phase_proof(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    with pytest.raises(AttemptConflict):
-        store.record_transport_failure(
-            attempt.id,
-            lease,
-            outcome=TransportOutcome.DNS_FAILURE,
-            certainty=DispatchCertainty.NOT_SENT,
-        )
-    failed = store.record_transport_failure(
-        attempt.id,
-        lease,
-        outcome=TransportOutcome.DNS_FAILURE,
-        certainty=DispatchCertainty.NOT_SENT,
-        not_sent_proof="dns_failure",
-    )
-    assert failed.dispatch_certainty == DispatchCertainty.NOT_SENT
-
-
-def test_bounded_final_capture_cannot_be_recorded_as_transport_failure(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-
-    with pytest.raises(AttemptConflict):
-        store.record_transport_failure(
-            attempt.id,
-            lease,
-            outcome=TransportOutcome.RESPONSE_LIMIT_EXCEEDED,
-            certainty=DispatchCertainty.POSSIBLY_SENT,
-        )
-
-
-@pytest.mark.parametrize(
-    ("outcome", "truncated"),
-    [
-        (TransportOutcome.DNS_FAILURE, False),
-        (TransportOutcome.RESPONSE_RECEIVED, True),
-        (TransportOutcome.RESPONSE_LIMIT_EXCEEDED, False),
-    ],
-)
-def test_response_outcome_must_describe_the_bounded_capture(
-    engine: Engine,
-    seeded_attempt_catalog: None,
-    outcome: TransportOutcome,
-    truncated: bool,
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    attempt = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    store.checkpoint_dispatch(
-        attempt.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-
-    with pytest.raises(AttemptConflict):
-        store.record_response(
-            attempt.id,
-            lease,
-            ResponseArtifact(
-                attempt.id,
-                200,
-                {},
-                "text",
-                "bounded",
-                7,
-                truncated,
-                False,
-                NOW,
-                NOW + timedelta(days=7),
-            ),
-            outcome=outcome,
-        )
-
-
-def test_replay_successor_can_dispatch_after_predecessor_link(
-    engine: Engine, seeded_attempt_catalog: None
-) -> None:
-    factory = sessionmaker(engine, expire_on_commit=False)
-    item_id, _ = _execution_with_job(factory)
-    lease = PostgresJobStore(factory, clock=lambda: NOW).claim(uuid4(), 60)
-    assert lease is not None
-    store = PostgresAttemptStore(factory, clock=lambda: NOW)
-    predecessor = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-    successor = store.create_prepared(item_id, attempt_id=uuid4(), now=NOW)
-
-    with factory.begin() as session:
-        row = session.get(TestAttemptRow, predecessor.id)
-        assert row is not None
-        row.replay_successor_id = successor.id
-
-    dispatched = store.checkpoint_dispatch(
-        successor.id,
-        lease,
-        fingerprint="a" * 64,
-        trace_id="b" * 32,
-        span_id="c" * 16,
-    )
-    assert dispatched.state.value == "dispatching"
-    assert dispatched.replay_successor_id is None

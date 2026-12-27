@@ -37,7 +37,6 @@ from sentinel.persistence.regression import (
     EvaluationInput,
     PersistenceValidationError,
     PostgresEvaluationPersistence,
-    bounded_evidence,
     validate_selected_values,
 )
 
@@ -409,10 +408,8 @@ def test_cross_project_baseline_pin_and_provenance_are_rejected(
             item.baseline_id = ids["baseline"]
 
 
-def test_selected_value_and_evidence_bounds_are_explicit_and_safe() -> None:
+def test_selected_value_bounds_are_explicit_and_safe() -> None:
     oversized = "x" * 4097
-    assert bounded_evidence(oversized) == BoundedEvidence(None, True)
-    assert bounded_evidence(None) == BoundedEvidence(None, False)
     with pytest.raises(PersistenceValidationError):
         validate_selected_values(
             {"schema_version": 1, "values": [{"rule_id": str(uuid4()), "value": oversized}]}

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from sentinel.catalog.changes import ChangeEvent, ChangeEventKind, ChangeSubjectType, ChangeSummary
 from sentinel.execution.attempts import AttemptRecord, ResponseArtifact, TraceReferenceRecord
-from sentinel.persistence.attempts import PostgresAttemptStore
+from sentinel.persistence.attempts import attempt_record
 from sentinel.persistence.models import (
     BaselineActivationRow,
     BaselineComparisonRow,
@@ -487,7 +487,7 @@ class PostgresExecutionService:
             )
             return AttemptReadRecord(
                 execution_id=execution_id,
-                attempt=PostgresAttemptStore._record(row),
+                attempt=attempt_record(row),
                 artifact=artifact,
                 read_at=self._now(session),
                 comparison=self._comparison(session, row),
@@ -622,9 +622,7 @@ class PostgresExecutionService:
                             ).limit(100)
                         )
                     )
-                attempt_records = tuple(
-                    PostgresAttemptStore._record(attempt_row) for attempt_row in attempt_rows
-                )
+                attempt_records = tuple(attempt_record(attempt_row) for attempt_row in attempt_rows)
             items.append(
                 ExecutionItemRecord(
                     id=row.id,
